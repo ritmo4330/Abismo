@@ -56,12 +56,14 @@ func build() -> void:
 		return
 	_built = true
 	book = Panel.new()
+	book.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	book.name = "HandwrittenNotebook"
 	book.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_book_style = Style.notebook("book", 0)
 	book.add_theme_stylebox_override("panel", _book_style)
 	add_child(book)
 	surface = MarginContainer.new()
+	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	surface.theme = Style.theme()
 	for edge: String in ["left", "right", "top", "bottom"]:
 		surface.add_theme_constant_override("margin_" + edge, 46 if edge in ["left", "right"] else 30)
@@ -86,7 +88,8 @@ func build() -> void:
 		var tab_index := category_tabs.size()
 		var tab := Style.button(label, func() -> void: kind.select(tab_index); search.clear(); _refresh(), 28)
 		tab.toggle_mode = true
-		tab.add_theme_color_override("font_pressed_color", Style.INK)
+		tab.add_theme_color_override("font_pressed_color", Style.FOLIO.CREAM)
+		tab.add_theme_color_override("font_hover_color", Style.FOLIO.CREAM)
 		tab.custom_minimum_size = Vector2(112, 62)
 		tab.add_theme_stylebox_override("normal", Style.notebook("tab", 12))
 		tab.add_theme_stylebox_override("hover", Style.notebook("active_tab", 12))

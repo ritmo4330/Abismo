@@ -10,6 +10,7 @@ var _menu_overlay: Control
 
 func _ready():
 	GameManager.enter_main_menu()
+	_apply_folio_menu()
 	if AudioManager != null and AudioManager.has_method("play_bgm"):
 		AudioManager.play_bgm("cassandra_memory", 1.5)
 
@@ -25,6 +26,36 @@ func _ready():
 		settings.mouse_filter = Control.MOUSE_FILTER_STOP
 		settings.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		settings.pressed.connect(_open_settings)
+
+func _apply_folio_menu() -> void:
+	theme = BOOK.theme()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	$BackGround.texture = load("res://assets/UI/开始界面无按钮.png")
+	$BackGround.self_modulate = Color(1.0, 0.965, 0.90)
+	var paper := PanelContainer.new()
+	paper.name = "FolioMenuPaper"
+	paper.anchor_left = 0.72
+	paper.anchor_right = 0.98
+	paper.anchor_top = 0.19
+	paper.anchor_bottom = 0.82
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	BOOK.decorate(paper)
+	add_child(paper)
+	move_child(paper, 1)
+	var index := 0
+	for entry: Array in [["StartButton", "开始游戏"], ["LoadButton", "读取存档"], ["SettingsButton", "系统设置"], ["QuitButton", "退出游戏"]]:
+		var button: Button = get_node(entry[0])
+		button.text = entry[1]
+		button.anchor_left = 0.755
+		button.anchor_right = 0.95
+		button.anchor_top = 0.26 + index * 0.13
+		button.anchor_bottom = button.anchor_top + 0.09
+		button.flat = false
+		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			button.remove_theme_stylebox_override(state)
+		BOOK.style_ribbon(button)
+		button.add_theme_font_size_override("font_size", 38)
+		index += 1
 
 func _on_start_button_pressed():
 	if SaveManager != null:
@@ -70,9 +101,7 @@ func _open_sheet(title: String) -> VBoxContainer:
 	var paper := PanelContainer.new()
 	paper.custom_minimum_size = Vector2(570, 420)
 	BOOK.decorate(paper)
-	var material := BOOK.paper_style()
-	material.set("tint", Color(1.12, 1.12, 1.08))
-	paper.add_theme_stylebox_override("panel", material)
+	paper.add_theme_stylebox_override("panel", BOOK.paper_style())
 	center.add_child(paper)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)

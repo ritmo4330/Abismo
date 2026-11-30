@@ -4,9 +4,9 @@ const STYLE = preload("res://scripts/UI/casebook_style.gd")
 const Cases = preload("res://scripts/UI/casebook_cases.gd")
 const BodySearchSummary = preload("res://scripts/data/body_search_summary.gd")
 const SourceText = preload("res://scripts/flow/services/source_text.gd")
-const ACCENT := Color("aa5145")
-const CARD := Color("f5f1e8")
-const STROKE := Color("c8c9bf")
+const ACCENT := STYLE.RED
+const CARD := STYLE.PAPER
+const STROKE := STYLE.RULE
 
 const NOVEL := {
  "1_suspicion_crime_info": ["【1】这一段的环境描写交代了案件发生的地点特征，但是【2】中的角色对话细节却不像是发生在这样的环境中", ["1_puzzle_maid_scene", "1_puzzle_first_discussion"]],

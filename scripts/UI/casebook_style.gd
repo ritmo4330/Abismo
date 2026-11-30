@@ -6,11 +6,13 @@ const FALLBACK_FONT = preload("res://assets/art/casebook/NotoSerifSC-Variable.tt
 const TITLE_FONT = FONT
 const MATERIAL = preload("res://scripts/UI/casebook_material.gd")
 const NOTEBOOK = preload("res://scripts/UI/notebook_paper.gd")
-const INK := Color("202b43")
-const MUTED := Color("6c736f")
-const RED := Color("aa5145")
-const PAPER := Color("f7f3eb")
-const RULE := Color("c8c9bf")
+const FOLIO = preload("res://scripts/UI/folio_theme.gd")
+const CONTROL_PAPER = preload("res://scripts/UI/folio_surface.gd")
+const INK := FOLIO.INK
+const MUTED := FOLIO.MUTED
+const RED := FOLIO.RED
+const PAPER := Color("eee4d1")
+const RULE := Color("b6a38b")
 const ART_ROOT := "res://assets/art/casebook/"
 static var _reading_font: FontVariation
 static var _display_fonts: Dictionary = {}
@@ -25,8 +27,7 @@ static func reading_font() -> FontVariation:
 	return _reading_font
 
 static func paper_style(book: bool = false, newspaper: bool = false) -> StyleBox:
-	var style := notebook("book" if book else "page")
-	style.seam_ratio = 0.5
+	var style: StyleBox = notebook("book") if book else control_paper("panel")
 	style.content_margin_left = 54 if book else 32
 	style.content_margin_right = 54 if book else 32
 	style.content_margin_top = 48 if book else (38 if newspaper else 24)
@@ -52,11 +53,12 @@ static func cut_style(kind: String) -> StyleBox:
 	return style
 
 static func ribbon_style(highlight: bool = false) -> StyleBox:
-	var style := MATERIAL.new()
-	style.scan = load(ART_ROOT + "paper-scan-810-cc0.jpg")
-	style.kind = "ribbon"
-	style.tint = Color(1.12, 1.06, 0.94) if highlight else Color(1.14, 1.12, 1.05)
-	style.set_content_margin_all(14)
+	return control_paper("button_hover" if highlight else "button", 14)
+
+static func control_paper(kind: String, padding: float = 24.0) -> StyleBox:
+	var style := CONTROL_PAPER.new()
+	style.kind = kind
+	style.set_content_margin_all(padding)
 	return style
 
 static func style_ribbon(button: Button) -> void:
@@ -64,6 +66,10 @@ static func style_ribbon(button: Button) -> void:
 	button.add_theme_stylebox_override("hover", ribbon_style(true))
 	button.add_theme_stylebox_override("pressed", ribbon_style(true))
 	button.add_theme_stylebox_override("disabled", ribbon_style())
+	button.add_theme_color_override("font_color", INK)
+	for state: String in ["font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, RED)
+	button.add_theme_color_override("font_disabled_color", Color(MUTED, 0.55))
 
 static func surface(fill: Color, padding: float = 16, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

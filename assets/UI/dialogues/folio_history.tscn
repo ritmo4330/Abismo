@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_History/history_layer.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/UI/folio_history.gd" id="2"]
+
+[node name="ExampleHistoryScene" instance=ExtResource("1")]
+script = ExtResource("2")

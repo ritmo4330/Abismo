@@ -1,6 +1,6 @@
 extends StyleBox
 
-# Real CC0 document scan; no generated noise used as a paper substitute.
+# Independent stationery shapes use the bundled CC0 scan and the warm UI palette.
 var scan: Texture2D
 var kind := "sheet"
 var tint := Color.WHITE

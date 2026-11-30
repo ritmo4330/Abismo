@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dfbxxfspey1rx"]
 
-[ext_resource type="Script" uid="uid://cjdvjwjrj86sj" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_TextInput/text_input_layer.gd" id="1"]
+[ext_resource type="Script" path="res://assets/UI/dialogues/SimpleTextInputBox/text_input_layer.gd" id="1"]
 [ext_resource type="Script" uid="uid://biqpjv0qyefvf" path="res://addons/dialogic/Modules/TextInput/node_text_input.gd" id="2"]
 [ext_resource type="Theme" uid="uid://d0gg4nn1gnmsa" path="res://assets/UI/default_theme.tres" id="3"]
 

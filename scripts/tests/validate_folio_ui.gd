@@ -1,0 +1,118 @@
+extends SceneTree
+
+var failures := 0
+
+func _initialize() -> void:
+	create_timer(90, true, false, true).timeout.connect(func() -> void: quit(1))
+	call_deferred("run")
+
+func run() -> void:
+	var menu: Control = load("res://scenes/UI/main_menu.tscn").instantiate()
+	root.add_child(menu)
+	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		root.size = resolution
+		root.content_scale_size = resolution
+		await process_frame
+		await process_frame
+		for key: String in ["StartButton", "LoadButton", "SettingsButton", "QuitButton"]:
+			var button: Button = menu.get_node(key)
+			check(root.get_visible_rect().encloses(button.get_global_rect()), "Main-menu action stays on screen: " + key)
+	var settings: Button = menu.get_node("SettingsButton")
+	await click(settings)
+	check(menu.find_child("MenuSheet", true, false) != null, "Mouse click opens the restyled settings menu")
+	menu._close_sheet()
+	menu.queue_free()
+	await process_frame
+	var flow: Node = root.get_node("FlowManager")
+	var dialogic: Node = root.get_node("Dialogic")
+	flow.reset_gameplay_runtime()
+	root.get_node("GameManager").enter_gameplay()
+	flow.apply_flow_state("ch1_snow_villa", "ch1_3_intro_hall")
+	flow.apply_character_name_state("all_revealed")
+	var host := Node2D.new()
+	host.name = "GameRoot"
+	root.add_child(host)
+	current_scene = host
+	root.get_node("EventBus").dialogue_requested.emit("1_3_mu")
+	await create_timer(1.0, true, false, true).timeout
+	dialogic.Text.skip_text_reveal()
+	var panel: Control = root.find_child("DialogTextPanel", true, false)
+	var text: RichTextLabel = root.find_child("DialogicNode_DialogText", true, false)
+	var name_panel: Control = root.find_child("NameLabelPanel", true, false)
+	var history: Button = root.find_child("TextboxHistoryButton", true, false)
+	var bookmarks: Control = root.find_child("FolioBookmarks", true, false)
+	check(bookmarks != null, "Authored bookmarks are separate artwork with no hidden PSD background")
+	var skin: Node = root.find_child("VN_TextboxLayer", true, false)
+	var animations: AnimationPlayer = skin.get_node("%Animations")
+	var deadline := Time.get_ticks_msec() + 15000
+	while Time.get_ticks_msec() < deadline and (text.text.is_empty() or not history.is_visible_in_tree() or animations.is_playing()):
+		await process_frame
+	dialogic.Text.skip_text_reveal()
+	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+		root.size = resolution
+		root.content_scale_size = resolution
+		await create_timer(0.15, true, false, true).timeout
+		var ratio := float(resolution.x) / 1920.0
+		check(absf(panel.size.x - resolution.x) < 1 and absf(panel.get_global_rect().end.y - resolution.y) < 1, "Dialogue paper spans the viewport and meets the bottom at " + str(resolution))
+		check(absf(name_panel.get_global_rect().position.x - 75 * ratio) < 2, "Name ticket keeps its authored left inset")
+		check(not text.get_global_rect().intersects(bookmarks.get_global_rect()), "Bookmarks cannot obscure dialogue text")
+		check(text.get_theme_color("default_color").srgb_to_linear().get_luminance() < 0.12, "Dialogue ink is readable on the supplied light paper")
+		check(history.is_visible_in_tree() and history.get_global_rect().end.x <= resolution.x, "History control remains visible and on screen")
+		var event_index: int = dialogic.current_event_idx
+		history.pressed.emit()
+		await process_frame
+		check(dialogic.paused, "History opens without advancing the current dialogue")
+		var history_layer: Node = root.find_child("ExampleHistoryScene", true, false)
+		check(history_layer.get_history_box().visible, "History transcript opens")
+		history_layer._on_hide_history_pressed()
+		check(not dialogic.paused and dialogic.current_event_idx == event_index, "Closing history restores the same line")
+		var original := text.text
+		# Layout-only fixture, never added to any authored dialogue timeline.
+		var fixture := "这是一段用于检查长文本换行、字号和正文边界的界面测试文字。".repeat(16)
+		text.text = fixture
+		text.visible_characters = -1
+		skin._layout_folio()
+		for frame: int in range(70): await process_frame
+		check(text.get_parsed_text() == fixture, "Long-text fitting retains every character")
+		check(text.get_content_height() <= text.size.y + 1, "Long dialogue fits without clipping at " + str(resolution))
+		check(panel.get_global_rect().position.y > resolution.y * 0.45, "Long dialogue retains the portrait area")
+		text.text = original
+		skin._layout_folio()
+	var input: DialogicNode_TextInput = root.find_child("DialogicNode_TextInput", true, false)
+	input.show()
+	input.set_default("")
+	var confirm: Button = input.get_node(input.confirmation_button)
+	check(confirm.disabled, "Restyled text input still rejects an empty value")
+	input.set_default("界面测试")
+	await process_frame
+	await process_frame
+	check(not confirm.disabled and root.get_visible_rect().encloses(confirm.get_global_rect()), "Input confirmation remains clickable inside the small viewport")
+	var submitted: Array[String] = []
+	var record := func(value: String) -> void: submitted.append(value)
+	dialogic.TextInput.input_confirmed.connect(record)
+	await click(confirm)
+	check(submitted == ["界面测试"], "Confirm button delivers the original input signal and value")
+	dialogic.TextInput.input_confirmed.disconnect(record)
+	input.hide()
+	await dialogic.end_timeline()
+	print("Folio UI failures=", failures)
+	quit(0 if failures == 0 else 1)
+
+func check(ok: bool, description: String) -> void:
+	print(("PASS: " if ok else "FAIL: ") + description)
+	if not ok: failures += 1
+
+func click(button: Button) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = button.get_global_rect().get_center()
+	root.push_input(motion, true)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = motion.position
+	press.pressed = true
+	root.push_input(press, true)
+	await process_frame
+	press = press.duplicate()
+	press.pressed = false
+	root.push_input(press, true)
+	await process_frame

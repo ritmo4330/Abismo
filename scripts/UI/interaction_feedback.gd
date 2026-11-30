@@ -1,7 +1,7 @@
 extends Node
 
 const INTERACT_COLOR := Color(0.98, 0.82, 0.35, 0.95)
-const CHOICE_COLOR := Color(0.45, 0.84, 1.0, 0.9)
+const CHOICE_COLOR := Color(0.93, 0.80, 0.61, 0.95)
 
 
 func _ready() -> void:
@@ -49,7 +49,7 @@ func show_choice_feedback(button: Control) -> void:
 	flash.name = "ChoiceFlash"
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	flash.color = Color(0.45, 0.84, 1.0, 0.28)
+	flash.color = Color(0.87, 0.68, 0.45, 0.22)
 	button.add_child(flash)
 	var flash_tween := flash.create_tween()
 	flash_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)

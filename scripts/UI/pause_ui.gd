@@ -45,6 +45,11 @@ func _ready() -> void:
 		if not SaveManager.load_completed.is_connected(_on_load_completed):
 			SaveManager.load_completed.connect(_on_load_completed)
 	_refresh_controls()
+	var book := preload("res://scripts/UI/casebook_style.gd")
+	var frame: PanelContainer = $PanelRoot/CenterContainer/PanelFrame
+	book.decorate(frame)
+	for button: Button in [resume_button, save_button, load_button, text_speed_button, quit_to_title_button, quit_game_button]:
+		book.style_ribbon(button)
 
 	if GameManager != null and int(GameManager.current_state) == int(GameManager.GameState.PAUSED):
 		_open_panel()

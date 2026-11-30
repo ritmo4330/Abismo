@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dvaj1akytach8"]
 
-[ext_resource type="Script" uid="uid://bl43m5qw8pso3" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Textbox/vn_textbox_layer.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/UI/folio_dialogue.gd" id="1"]
 [ext_resource type="Script" uid="uid://bfc03rn8slceu" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Textbox/animations.gd" id="2"]
 [ext_resource type="StyleBox" uid="uid://bsh86xi2l0gxx" path="res://assets/UI/dialogues/VisualNovelTextbox/dialogue_box_panel.tres" id="3"]
 [ext_resource type="Script" uid="uid://drhfq6rmdeuri" path="res://addons/dialogic/Modules/Text/node_dialog_text.gd" id="4"]

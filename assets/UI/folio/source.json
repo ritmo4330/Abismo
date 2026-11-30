@@ -1,0 +1,46 @@
+{
+  "source": "对话框2版.psd",
+  "sha256": "ba84951395642410bc8d37d22343f1f063cf28a3a3658b727aca162175a5ebc5",
+  "canvas": [
+    1920,
+    1080
+  ],
+  "exports": {
+    "dialogue_paper.png": {
+      "layer": "文本栏",
+      "region": [
+        0,
+        700,
+        1920,
+        1080
+      ]
+    },
+    "name_ticket.png": {
+      "layer": "姓名栏",
+      "region": [
+        75,
+        639,
+        557,
+        716
+      ]
+    },
+    "button_ticket.png": {
+      "layer": "姓名栏",
+      "region": [
+        205,
+        639,
+        557,
+        716
+      ]
+    },
+    "bookmarks.png": {
+      "layer": "标签",
+      "region": [
+        1705,
+        703,
+        1850,
+        1001
+      ]
+    }
+  }
+}
