@@ -9,6 +9,9 @@ func _initialize() -> void:
 func run() -> void:
 	var menu: Control = load("res://scenes/UI/main_menu.tscn").instantiate()
 	root.add_child(menu)
+	var cover: TextureRect = menu.get_node("BackGround")
+	check(cover.texture.resource_path == "res://assets/UI/开始界面.png" and cover.self_modulate == Color.WHITE, "Original cover artwork and colors are preserved")
+	check(menu.get_node_or_null("FolioMenuPaper") == null, "Cover retains the original layout without the added sidebar")
 	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.size = resolution
 		root.content_scale_size = resolution
@@ -17,6 +20,7 @@ func run() -> void:
 		for key: String in ["StartButton", "LoadButton", "SettingsButton", "QuitButton"]:
 			var button: Button = menu.get_node(key)
 			check(root.get_visible_rect().encloses(button.get_global_rect()), "Main-menu action stays on screen: " + key)
+		await check_cover_feedback(menu, resolution)
 	var settings: Button = menu.get_node("SettingsButton")
 	await click(settings)
 	check(menu.find_child("MenuSheet", true, false) != null, "Mouse click opens the restyled settings menu")
@@ -101,6 +105,43 @@ func run() -> void:
 func check(ok: bool, description: String) -> void:
 	print(("PASS: " if ok else "FAIL: ") + description)
 	if not ok: failures += 1
+
+func check_cover_feedback(menu: Control, resolution: Vector2i) -> void:
+	var settings: Button = menu.get_node("SettingsButton")
+	var motion := InputEventMouseMotion.new()
+	motion.position = settings.get_global_rect().get_center()
+	root.push_input(motion, true)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var hover := root.get_texture().get_image()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.position = motion.position
+	press.pressed = true
+	root.push_input(press, true)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var held := root.get_texture().get_image()
+	var sample := Vector2i(Vector2(400.0 / 1560, 550.0 / 900) * Vector2(resolution))
+	var delta := held.get_pixelv(sample) - hover.get_pixelv(sample)
+	check(absf(delta.r) + absf(delta.g) + absf(delta.b) > 0.08, "Holding the original tag visibly depresses it at " + str(resolution))
+	check(held.get_pixel(30, 30).is_equal_approx(hover.get_pixel(30, 30)), "Press feedback leaves the rest of the original cover unchanged")
+	check(menu.get_node_or_null("MenuSheet") == null, "Press feedback appears before the button action")
+	if "--capture" in OS.get_cmdline_user_args() and resolution.x == 1920:
+		held.save_png("res://tmp/ui-v2/cover-pressed.png")
+	# Drag off the tag and release: no activation and no stuck pressed state.
+	motion.position = Vector2(20, 20)
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(motion, true)
+	press = press.duplicate()
+	press.position = motion.position
+	press.pressed = false
+	root.push_input(press, true)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	check(not settings.is_pressed() and menu.get_node_or_null("MenuSheet") == null, "Releasing outside the tag cancels activation and restores it")
+	if "--capture" in OS.get_cmdline_user_args() and resolution.x == 1920:
+		root.get_texture().get_image().save_png("res://tmp/ui-v2/cover-original.png")
 
 func click(button: Button) -> void:
 	var motion := InputEventMouseMotion.new()

@@ -6,11 +6,12 @@ extends Control
 
 const GAME_ROOT_SCENE_PATH: String = "res://scenes/game_root.tscn"
 const BOOK = preload("res://scripts/UI/casebook_style.gd")
+const COVER_FEEDBACK = preload("res://scripts/UI/cover_button_style.gd")
 var _menu_overlay: Control
 
 func _ready():
 	GameManager.enter_main_menu()
-	_apply_folio_menu()
+	_apply_cover_feedback()
 	if AudioManager != null and AudioManager.has_method("play_bgm"):
 		AudioManager.play_bgm("cassandra_memory", 1.5)
 
@@ -27,35 +28,18 @@ func _ready():
 		settings.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		settings.pressed.connect(_open_settings)
 
-func _apply_folio_menu() -> void:
-	theme = BOOK.theme()
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	$BackGround.texture = load("res://assets/UI/开始界面无按钮.png")
-	$BackGround.self_modulate = Color(1.0, 0.965, 0.90)
-	var paper := PanelContainer.new()
-	paper.name = "FolioMenuPaper"
-	paper.anchor_left = 0.72
-	paper.anchor_right = 0.98
-	paper.anchor_top = 0.19
-	paper.anchor_bottom = 0.82
-	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	BOOK.decorate(paper)
-	add_child(paper)
-	move_child(paper, 1)
-	var index := 0
-	for entry: Array in [["StartButton", "开始游戏"], ["LoadButton", "读取存档"], ["SettingsButton", "系统设置"], ["QuitButton", "退出游戏"]]:
-		var button: Button = get_node(entry[0])
-		button.text = entry[1]
-		button.anchor_left = 0.755
-		button.anchor_right = 0.95
-		button.anchor_top = 0.26 + index * 0.13
-		button.anchor_bottom = button.anchor_top + 0.09
+func _apply_cover_feedback() -> void:
+	# The cover and labels are one authored image. Keep that artwork and its
+	# original hit areas; draw feedback only over each existing paper tag.
+	for key: String in ["StartButton", "LoadButton", "SettingsButton", "QuitButton"]:
+		var button: Button = get_node(key)
 		button.flat = false
-		for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-			button.remove_theme_stylebox_override(state)
-		BOOK.style_ribbon(button)
-		button.add_theme_font_size_override("font_size", 38)
-		index += 1
+		for state: String in ["hover", "pressed"]:
+			var feedback := COVER_FEEDBACK.new()
+			feedback.source_rect = Rect2(Vector2(button.anchor_left * 1560, button.anchor_top * 900), Vector2((button.anchor_right - button.anchor_left) * 1560, (button.anchor_bottom - button.anchor_top) * 900))
+			feedback.outline = PackedVector2Array(COVER_FEEDBACK.OUTLINES[key])
+			feedback.is_pressed = state == "pressed"
+			button.add_theme_stylebox_override(state, feedback)
 
 func _on_start_button_pressed():
 	if SaveManager != null:
