@@ -33,12 +33,11 @@ func _run() -> void:
 	var button: Button = root.find_child("TextboxHistoryButton", true, false) as Button
 	_check(button != null, "Textbox history button exists")
 	var panel: Control = button.get_parent().get_parent() as Control
-	var name_panel: Control = button.get_parent().get_node("NameLabelPanel") as Control
 	_check(panel.name == "DialogTextPanel", "History button is owned by dialogue panel")
 	_check(button.is_visible_in_tree(), "History button visible with dialogue")
-	_check(absf(button.get_global_rect().position.y - name_panel.get_global_rect().position.y) < 1.0, "History button aligns with name panel")
-	_check(absf(button.size.y - name_panel.size.y) < 1.0, "History button matches name panel height")
-	await _snapshot("dialogue-hourglass.png")
+	_check(root.get_visible_rect().encloses(button.get_global_rect()), "History ribbon stays inside the viewport")
+	_check(button.icon == null and button.size.y > button.size.x * 2, "History is a vertical paper ribbon, without an hourglass")
+	await _snapshot("dialogue-ribbons.png")
 	panel.hide()
 	_check(not button.is_visible_in_tree(), "History button disappears immediately when dialogue panel hides")
 	panel.show()
@@ -55,7 +54,7 @@ func _run() -> void:
 	dialogic.Styles.load_style("plain_text")
 	await create_timer(0.5).timeout
 	button = root.find_child("TextboxHistoryButton", true, false) as Button
-	_check(button == null or not button.is_visible_in_tree(), "Full-screen prose has no hourglass")
+	_check(button == null or not button.is_visible_in_tree(), "Full-screen prose has no dialogue ribbons")
 	await dialogic.end_timeline()
 	await process_frame
 	for clue_id: String in ["1_lin_1", "1_lin_2", "1_lin_3", "1_lin_5", "1_mei_1", "1_mu_1", "1_wu_1"]:
@@ -101,7 +100,7 @@ func _run() -> void:
 	_check(not suspicions.reason_button.disabled, "Evidence selection still enables reasoning")
 	suspicions._on_reason_button_pressed()
 	_check(data.is_suspicion_resolved(suspicion_id), "Original reasoning validation still resolves suspicion")
-	print("PASS: dialogue hourglass lifecycle, alignment, transcript, full-screen suppression, archive tabs, search, clue selection and reasoning.")
+	print("PASS: dialogue ribbon lifecycle, transcript, full-screen suppression, archive tabs, search, clue selection and reasoning.")
 	quit(0)
 
 

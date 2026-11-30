@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/UI/folio_dialogue.gd" id="1"]
 [ext_resource type="Script" uid="uid://bfc03rn8slceu" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Textbox/animations.gd" id="2"]
 [ext_resource type="StyleBox" uid="uid://bsh86xi2l0gxx" path="res://assets/UI/dialogues/VisualNovelTextbox/dialogue_box_panel.tres" id="3"]
-[ext_resource type="Script" uid="uid://drhfq6rmdeuri" path="res://addons/dialogic/Modules/Text/node_dialog_text.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/UI/folio_dialog_text.gd" id="4"]
 [ext_resource type="Script" uid="uid://dpv2dfiv5dhmr" path="res://addons/dialogic/Modules/Text/node_type_sound.gd" id="5"]
 [ext_resource type="Script" uid="uid://dve1vwse2peji" path="res://addons/dialogic/Modules/Text/node_next_indicator.gd" id="6"]
 [ext_resource type="Texture2D" uid="uid://b0rpqfg4fhebk" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_VN_Textbox/next.svg" id="7"]
@@ -11,7 +11,6 @@
 [ext_resource type="StyleBox" uid="uid://v5034mw8ty7d" path="res://assets/UI/dialogues/VisualNovelTextbox/name_label_panel.tres" id="9"]
 [ext_resource type="Script" uid="uid://bak74s0kcr0ao" path="res://addons/dialogic/Modules/Text/node_name_label.gd" id="10"]
 [ext_resource type="Script" path="res://scripts/UI/dialogue_history_button.gd" id="history_script"]
-[ext_resource type="Texture2D" path="res://assets/UI/icons/hourglass_history.svg" id="history_icon"]
 
 [sub_resource type="Animation" id="Animation_au0a2"]
 length = 0.001
@@ -358,7 +357,6 @@ layout_mode = 0
 mouse_default_cursor_shape = 2
 focus_mode = 0
 tooltip_text = "历史对话"
-icon = ExtResource("history_icon")
 theme_override_constants/icon_max_width = 26
 flat = true
 script = ExtResource("history_script")

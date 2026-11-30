@@ -1,36 +1,55 @@
 extends Button
 
+const FOLIO = preload("res://scripts/UI/folio_theme.gd")
+const BOOK = preload("res://scripts/UI/casebook_style.gd")
+var _caption: Label
 
 func _ready() -> void:
 	flat = false
 	focus_mode = Control.FOCUS_NONE
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var style: StyleBoxTexture = load("res://assets/UI/dialogues/VisualNovelTextbox/name_label_panel.tres").duplicate() as StyleBoxTexture
-	style.texture = preload("res://assets/UI/folio/button_ticket.png")
-	style.content_margin_left = 3
-	style.content_margin_right = 3
-	style.content_margin_top = 3
-	style.content_margin_bottom = 3
-	add_theme_stylebox_override("normal", style)
-	var hover: StyleBoxTexture = style.duplicate() as StyleBoxTexture
-	hover.modulate_color = Color(1.15, 1.12, 1.04, 1)
-	add_theme_stylebox_override("hover", hover)
-	add_theme_stylebox_override("pressed", style)
-	add_theme_color_override("icon_normal_color", Color("f6ead5"))
-	add_theme_color_override("icon_hover_color", Color.WHITE)
-	var name_panel: Control = get_parent().get_node("NameLabelPanel") as Control
-	name_panel.item_rect_changed.connect(sync_geometry)
-	get_parent().resized.connect(sync_geometry)
-	call_deferred("sync_geometry")
+	icon = null
 
+func apply_ribbon(caption: String, ratio: float, red := false) -> void:
+	text = ""
+	if not is_instance_valid(_caption):
+		_caption = Label.new()
+		_caption.name = "RibbonCaption"
+		_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_caption)
+		resized.connect(_layout_caption)
+	_caption.text = caption
+	_caption.add_theme_font_override("font", BOOK.reading_font())
+	_caption.add_theme_font_size_override("font_size", maxi(17, roundi(25 * ratio)))
+	_caption.add_theme_color_override("font_color", FOLIO.CREAM)
+	_layout_caption()
+	add_theme_font_override("font", BOOK.reading_font())
+	add_theme_font_size_override("font_size", maxi(18, roundi(28 * ratio)))
+	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var ribbon := StyleBoxTexture.new()
+		var atlas := AtlasTexture.new()
+		atlas.atlas = FOLIO.BOOKMARKS
+		atlas.region = Rect2(73, 0, 72, 258) if red else Rect2(0, 0, 70, 298)
+		ribbon.texture = atlas
+		ribbon.texture_margin_left = 4
+		ribbon.texture_margin_right = 4
+		ribbon.texture_margin_top = 4
+		ribbon.texture_margin_bottom = 50
+		ribbon.content_margin_left = 4 * ratio
+		ribbon.content_margin_right = 4 * ratio
+		ribbon.content_margin_top = 22 * ratio
+		ribbon.content_margin_bottom = 58 * ratio
+		if state in ["hover", "focus"]: ribbon.modulate_color = Color(1.17, 1.12, 1.03)
+		elif state == "pressed": ribbon.modulate_color = Color(1.36, 1.19, 0.91)
+		elif state == "disabled": ribbon.modulate_color = Color(0.70, 0.70, 0.70)
+		add_theme_stylebox_override(state, ribbon)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		add_theme_color_override(state, FOLIO.CREAM)
+	add_theme_color_override("font_disabled_color", Color("b1a692"))
 
-func sync_geometry() -> void:
-	var holder: Control = get_parent() as Control
-	var name_panel: Control = holder.get_node("NameLabelPanel") as Control
-	var dialogue_panel: PanelContainer = holder.get_parent() as PanelContainer
-	var side: float = maxf(name_panel.size.y, 42.0)
-	var margin_right: float = dialogue_panel.get_theme_stylebox("panel").get_content_margin(SIDE_RIGHT)
-	add_theme_constant_override("icon_max_width", roundi(side * 0.55))
-	size = Vector2(side, side)
-	var ratio := get_viewport_rect().size.x / 1920.0
-	position = Vector2(holder.size.x + margin_right - side - 76 * ratio, name_panel.position.y)
+func _layout_caption() -> void:
+	if not is_instance_valid(_caption): return
+	_caption.size = _caption.get_minimum_size()
+	_caption.rotation = PI * 0.5
+	_caption.position = Vector2((size.x + _caption.size.y) * 0.5, (size.y - _caption.size.x) * 0.5 - 12)

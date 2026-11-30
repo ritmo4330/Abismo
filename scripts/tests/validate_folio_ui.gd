@@ -57,11 +57,22 @@ func run() -> void:
 		root.content_scale_size = resolution
 		await create_timer(0.15, true, false, true).timeout
 		var ratio := float(resolution.x) / 1920.0
-		check(absf(panel.size.x - resolution.x) < 1 and absf(panel.get_global_rect().end.y - resolution.y) < 1, "Dialogue paper spans the viewport and meets the bottom at " + str(resolution))
+		check(absf(panel.size.x - resolution.x) < 1 and absf(panel.get_global_rect().end.y - resolution.y - 45 * ratio) < 1, "Dialogue paper uses the reduced downward offset at " + str(resolution))
+		check(root.get_visible_rect().encloses(text.get_global_rect()), "Lower dialogue reading area stays inside the viewport")
+		check(text.get_theme_font_size("normal_font_size") == maxi(26, roundi(44 * ratio)), "Normal dialogue uses the larger font")
 		check(absf(name_panel.get_global_rect().position.x - 75 * ratio) < 2, "Name ticket keeps its authored left inset")
 		check(not text.get_global_rect().intersects(bookmarks.get_global_rect()), "Bookmarks cannot obscure dialogue text")
 		check(text.get_theme_color("default_color").srgb_to_linear().get_luminance() < 0.12, "Dialogue ink is readable on the supplied light paper")
 		check(history.is_visible_in_tree() and history.get_global_rect().end.x <= resolution.x, "History control remains visible and on screen")
+		check(history.icon == null and history.size.y > history.size.x * 2, "History uses a vertical ribbon with no hourglass")
+		var ribbon_names: Array[String] = ["DialogueAutoButton", "DialogueSkipButton", "TextboxHistoryButton", "DialogueHideButton"]
+		var ribbon_captions: Array[String] = ["AUTO", "SKIP", "LOG", "HIDE"]
+		var lengths: Array[float] = []
+		for i: int in ribbon_names.size():
+			var ribbon: Button = root.find_child(ribbon_names[i], true, false)
+			check(root.get_visible_rect().encloses(ribbon.get_global_rect()) and ribbon.get_node("RibbonCaption").text == ribbon_captions[i], "English ribbon is readable and on screen: " + ribbon_captions[i])
+			if not lengths.has(ribbon.size.y): lengths.append(ribbon.size.y)
+		check(lengths.size() == 4, "The four ribbons have distinct staggered lengths")
 		var event_index: int = dialogic.current_event_idx
 		history.pressed.emit()
 		await process_frame
@@ -77,7 +88,7 @@ func run() -> void:
 		text.visible_characters = -1
 		skin._layout_folio()
 		for frame: int in range(70): await process_frame
-		check(text.get_parsed_text() == fixture, "Long-text fitting retains every character")
+		check(text.get_parsed_text().trim_prefix("　　") == fixture, "Long-text fitting retains every authored character")
 		check(text.get_content_height() <= text.size.y + 1, "Long dialogue fits without clipping at " + str(resolution))
 		check(panel.get_global_rect().position.y > resolution.y * 0.45, "Long dialogue retains the portrait area")
 		text.text = original
