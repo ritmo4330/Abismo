@@ -324,6 +324,7 @@ show_percentage = false
 script = ExtResource("8")
 
 [node name="NameLabelHolder" type="Control" parent="Anchor/AnimationParent/Sizer/DialogTextPanel" unique_id=925457273]
+show_behind_parent = true
 layout_mode = 2
 mouse_filter = 2
 
@@ -350,7 +351,11 @@ text = "S"
 script = ExtResource("10")
 name_label_root = NodePath("..")
 
-[node name="TextboxHistoryButton" type="Button" parent="Anchor/AnimationParent/Sizer/DialogTextPanel/NameLabelHolder"]
+[node name="ControlsHolder" type="Control" parent="Anchor/AnimationParent/Sizer/DialogTextPanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TextboxHistoryButton" type="Button" parent="Anchor/AnimationParent/Sizer/DialogTextPanel/ControlsHolder"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0

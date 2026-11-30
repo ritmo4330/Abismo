@@ -43,7 +43,7 @@ func run() -> void:
 	await process_frame
 	dialogic.Text.skip_text_reveal()
 	var current: int = dialogic.current_event_idx
-	var automatic: Button = skin.get_node("%DialogTextPanel/NameLabelHolder/FolioBookmarks/DialogueAutoButton")
+	var automatic: Button = skin.get_node("%DialogTextPanel/ControlsHolder/FolioBookmarks/DialogueAutoButton")
 	dialogic.Inputs.auto_advance.fixed_delay = 0.4
 	dialogic.Inputs.auto_advance.per_character_delay = 0
 	await click(automatic)

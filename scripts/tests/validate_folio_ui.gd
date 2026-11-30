@@ -61,6 +61,12 @@ func run() -> void:
 		check(root.get_visible_rect().encloses(text.get_global_rect()), "Lower dialogue reading area stays inside the viewport")
 		check(text.get_theme_font_size("normal_font_size") == maxi(26, roundi(44 * ratio)), "Normal dialogue uses the larger font")
 		check(absf(name_panel.get_global_rect().position.x - 75 * ratio) < 2, "Name ticket keeps its authored left inset")
+		check(name_panel.get_parent().show_behind_parent and name_panel.size.y > 200 * ratio, "The complete name ticket is layered behind the dialogue paper")
+		var name_label: Label = skin.get_node("%DialogicNode_NameLabel")
+		check(name_label.get_theme_font("font").variation_embolden > 0, "Speaker name uses a stronger handwritten weight")
+		await RenderingServer.frame_post_draw
+		var covered := root.get_texture().get_image().get_pixelv(Vector2i(Vector2(320 * ratio, panel.get_global_rect().position.y + 65 * ratio)))
+		check(covered.r - covered.g < 0.18, "The paper visually covers the lower red ticket")
 		check(not text.get_global_rect().intersects(bookmarks.get_global_rect()), "Bookmarks cannot obscure dialogue text")
 		check(text.get_theme_color("default_color").srgb_to_linear().get_luminance() < 0.12, "Dialogue ink is readable on the supplied light paper")
 		check(history.is_visible_in_tree() and history.get_global_rect().end.x <= resolution.x, "History control remains visible and on screen")

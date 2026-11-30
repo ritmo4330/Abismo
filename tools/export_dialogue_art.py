@@ -15,8 +15,8 @@ assert psd.size == (1920, 1080), 'The export regions belong to the supplied 1920
 groups = {layer.name: layer for layer in psd if layer.is_group()}
 regions = {
     'dialogue_paper.png': ('文本栏', (0, 700, 1920, 1080)),
-    # Only the exposed top of the ticket is visible above the dialogue paper.
-    'name_ticket.png': ('姓名栏', (75, 639, 557, 716)),
+    # The complete ticket sits behind the paper, which covers its lower half.
+    'name_ticket.png': ('姓名栏', (75, 639, 557, 883)),
     'button_ticket.png': ('姓名栏', (205, 639, 557, 716)),
     'bookmarks.png': ('标签', (1705, 703, 1850, 1001)),
 }

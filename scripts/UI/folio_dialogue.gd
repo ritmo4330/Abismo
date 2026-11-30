@@ -16,6 +16,7 @@ var _history_was_visible := false
 var _hidden_layers: Array[Control] = []
 var _laying_out := false
 var _fit_revision := 0
+var _name_font: FontVariation
 
 func _apply_export_overrides() -> void:
 	if not is_inside_tree(): await ready
@@ -30,7 +31,7 @@ func _apply_export_overrides() -> void:
 		_bookmarks = Control.new()
 		_bookmarks.name = "FolioBookmarks"
 		_bookmarks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		%DialogTextPanel.get_node("NameLabelHolder").add_child(_bookmarks)
+		%DialogTextPanel.get_node("ControlsHolder").add_child(_bookmarks)
 		_auto_button = _make_ribbon("DialogueAutoButton", _toggle_auto, true)
 		_skip_button = _make_ribbon("DialogueSkipButton", _toggle_skip, true)
 		_hide_button = _make_ribbon("DialogueHideButton", hide_for_viewing)
@@ -79,14 +80,18 @@ func _layout_folio() -> void:
 	ticket.content_margin_left = 138 * ratio
 	ticket.content_margin_right = 28 * ratio
 	ticket.content_margin_top = 6 * ratio
-	ticket.content_margin_bottom = 8 * ratio
+	ticket.content_margin_bottom = 175 * ratio
 	name_panel.add_theme_stylebox_override("panel", ticket)
 	name_panel.self_modulate = Color.WHITE
-	name_panel.custom_minimum_size = Vector2(482, 77) * ratio
+	name_panel.custom_minimum_size = Vector2(482, 244) * ratio
 	name_panel.size = name_panel.custom_minimum_size
 	name_panel.position = Vector2(75 * ratio - paper.content_margin_left, -61 * ratio - paper.content_margin_top)
 	var name_text: DialogicNode_NameLabel = %DialogicNode_NameLabel
-	name_text.add_theme_font_override("font", BOOK.reading_font())
+	if _name_font == null:
+		_name_font = FontVariation.new()
+		_name_font.base_font = BOOK.reading_font()
+		_name_font.variation_embolden = 0.45
+	name_text.add_theme_font_override("font", _name_font)
 	name_text.add_theme_font_size_override("font_size", roundi(36 * ratio))
 	name_text.add_theme_color_override("font_color", FOLIO.CREAM)
 	name_text.use_character_color = false
