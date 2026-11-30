@@ -18,6 +18,7 @@ const BOOT_MODE_CH1_LEGACY: String = "ch1_legacy"
 
 var current_state: GameState = GameState.MAIN_MENU
 var _next_boot_mode: String = BOOT_MODE_CH0_PROLOGUE
+var _next_chapter_test: Dictionary = {}
 var _state_before_dialogue: GameState = GameState.IN_GAME
 var _pause_tokens: Dictionary[String, bool] = {}
 
@@ -28,6 +29,7 @@ func _ready() -> void:
 
 
 func enter_main_menu() -> void:
+	_next_chapter_test.clear()
 	_pause_tokens.clear()
 	_set_tree_paused(false)
 	_set_state(GameState.MAIN_MENU)
@@ -40,6 +42,7 @@ func enter_gameplay() -> void:
 
 
 func set_next_boot_mode(boot_mode: String) -> void:
+	_next_chapter_test.clear()
 	if boot_mode != BOOT_MODE_CH1_LEGACY:
 		_next_boot_mode = BOOT_MODE_CH0_PROLOGUE
 		return
@@ -50,6 +53,14 @@ func consume_next_boot_mode() -> String:
 	var boot_mode: String = _next_boot_mode
 	_next_boot_mode = BOOT_MODE_CH0_PROLOGUE
 	return boot_mode
+
+func queue_chapter_test(request: Dictionary) -> void:
+	if OS.is_debug_build(): _next_chapter_test = request.duplicate(true)
+
+func consume_chapter_test() -> Dictionary:
+	var request := _next_chapter_test.duplicate(true)
+	_next_chapter_test.clear()
+	return request
 
 
 func request_pause(token: String = USER_PAUSE_TOKEN) -> void:

@@ -7,11 +7,24 @@ extends Control
 const GAME_ROOT_SCENE_PATH: String = "res://scenes/game_root.tscn"
 const BOOK = preload("res://scripts/UI/casebook_style.gd")
 const COVER_FEEDBACK = preload("res://scripts/UI/cover_button_style.gd")
+const CHAPTER_PICKER = preload("res://scripts/UI/chapter_test_picker.gd")
+const CHAPTER_BOOT = preload("res://scripts/flow/services/chapter_test_bootstrap.gd")
 var _menu_overlay: Control
+var _chapter_picker: Control
 
 func _ready():
 	GameManager.enter_main_menu()
+	SaveManager.set_chapter_test_session(false)
 	_apply_cover_feedback()
+	if OS.is_debug_build():
+		var chapter_button := BOOK.button("章节测试 · F2", _open_chapter_tests, 25)
+		chapter_button.name = "ChapterTestButton"
+		BOOK.style_ribbon(chapter_button)
+		chapter_button.anchor_left = 0.79
+		chapter_button.anchor_right = 0.985
+		chapter_button.anchor_top = 0.925
+		chapter_button.anchor_bottom = 0.99
+		add_child(chapter_button)
 	if AudioManager != null and AudioManager.has_method("play_bgm"):
 		AudioManager.play_bgm("cassandra_memory", 1.5)
 
@@ -47,6 +60,34 @@ func _on_start_button_pressed():
 	GameManager.enter_gameplay()
 	GameManager.set_next_boot_mode(GameManager.BOOT_MODE_CH0_PROLOGUE)
 	get_tree().change_scene_to_file(GAME_ROOT_SCENE_PATH)
+
+func _open_chapter_tests() -> void:
+	if not OS.is_debug_build() or is_instance_valid(_chapter_picker): return
+	_close_sheet()
+	_chapter_picker = CHAPTER_PICKER.new()
+	_chapter_picker.name = "ChapterTestPicker"
+	add_child(_chapter_picker)
+	_chapter_picker.start_requested.connect(_start_chapter_test)
+	_chapter_picker.closed.connect(_close_chapter_tests)
+
+func _close_chapter_tests() -> void:
+	if is_instance_valid(_chapter_picker):
+		remove_child(_chapter_picker)
+		_chapter_picker.queue_free()
+	_chapter_picker = null
+
+func _start_chapter_test(request: Dictionary) -> void:
+	if not OS.is_debug_build() or CHAPTER_BOOT.entry(String(request.get("entry_id", ""))).is_empty(): return
+	SaveManager.cancel_pending_load()
+	GameManager.queue_chapter_test(request)
+	GameManager.enter_gameplay()
+	get_tree().change_scene_to_file(GAME_ROOT_SCENE_PATH)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_chapter_picker): _close_chapter_tests()
+		else: _open_chapter_tests()
 
 
 func _on_load_button_pressed() -> void:

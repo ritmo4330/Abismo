@@ -4,6 +4,7 @@ const FlowChapters = preload("res://scripts/flow/flow_chapters.gd")
 const FlowDialogicVars = preload("res://scripts/flow/flow_dialogic_vars.gd")
 const FlowEntries = preload("res://scripts/flow/flow_entries.gd")
 const FlowSteps = preload("res://scripts/flow/flow_steps.gd")
+const ChapterTest = preload("res://scripts/flow/services/chapter_test_bootstrap.gd")
 
 const CH0_PROLOGUE_FIRST_LEVEL_PATH: String = "res://scenes/ch0_prologue/ch0_black_screen.tscn"
 const CH1_LEGACY_FIRST_LEVEL_PATH: String = "res://scenes/rooms/hall.tscn"
@@ -11,6 +12,10 @@ const FIRST_SPAWN_POINT: String = "InitialSpawn"
 
 func _ready() -> void:
 	GameManager.enter_gameplay()
+	var chapter_test: Dictionary = GameManager.consume_chapter_test()
+	if not chapter_test.is_empty() and ChapterTest.start(self, chapter_test):
+		DialogueManager.bootstrap()
+		return
 	if OS.is_debug_build() and _has_test_private_chat_complete_arg():
 		_start_private_chat_complete_test()
 		DialogueManager.bootstrap()

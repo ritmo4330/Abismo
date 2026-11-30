@@ -5,10 +5,12 @@ signal load_completed(success: bool, message: String)
 
 const SAVE_VERSION: int = 1
 const SLOT_NAME: String = "local_save"
+const CHAPTER_TEST_SLOT: String = "chapter_test_save"
 const GAME_STATE_FILE: String = "abismo_game_state.txt"
 
 var _pending_load: bool = false
 var _pending_slot: String = ""
+var _chapter_test_session := false
 
 
 func _ready() -> void:
@@ -33,7 +35,14 @@ func autosave_before_endings() -> Error:
 
 
 func _get_slot_name() -> String:
-	return SLOT_NAME
+	return CHAPTER_TEST_SLOT if _chapter_test_session else SLOT_NAME
+
+func set_chapter_test_session(enabled: bool) -> void:
+	_chapter_test_session = enabled and OS.is_debug_build()
+	cancel_pending_load()
+
+func is_chapter_test_session() -> bool:
+	return _chapter_test_session
 
 
 func save_game(slot: String = "") -> Error:

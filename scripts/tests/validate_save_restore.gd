@@ -31,6 +31,10 @@ func run() -> void:
 	data.set_flag("reasoning_confirmed/1_suspicion_x_disability/1_puzzle_x_impossible_1", true)
 	for npc: String in ["Mu", "Zhou", "Lin", "Wu", "Zhong"]:
 		flow.set_dialogic_var("Ch2.ThirdPrivate.%s.Finished" % npc, true)
+	# Completion now depends on the accepted recreation and both memories,
+	# rather than only finishing every private-chat menu.
+	for path: String in ["Ch2.SceneRecreation.Accepted", "Ch2.MemoryFragments.Flower", "Ch2.MemoryFragments.Cube"]:
+		flow.set_dialogic_var(path, true)
 	flow.set_dialogic_var("Affinity.Wu", 80)
 	# Simulate an older save whose derived completion boolean is stale.
 	flow.set_dialogic_var("Ch2.ContentComplete.Ready", false)
@@ -59,7 +63,7 @@ func run() -> void:
 	check(not data.has_flag("autosave_only"), "Automatic save does not overwrite manual progress")
 	check(int(flow.get_dialogic_var("Affinity.Wu", 0)) == 80, "Trust survives load")
 	check(not paused and flow.is_free_investigation_active(), "Load does not retain system pause")
-	check(bool(flow.get_dialogic_var("Ch2.ContentComplete.Ready", false)), "Private chat completion is recalculated after variables load")
+	check(bool(flow.get_dialogic_var("Ch2.ContentComplete.Ready", false)), "Memory-stage completion is recalculated after variables load")
 	check(saver.request_load_game(saver._get_autosave_slot_name()), "Ending autosave can be selected independently")
 	check(saver.restore_pending_game(restored), "Ending autosave restores successfully")
 	check(data.has_flag("autosave_only"), "Selected autosave restores its own state")
