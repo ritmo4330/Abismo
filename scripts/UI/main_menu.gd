@@ -16,15 +16,6 @@ func _ready():
 	GameManager.enter_main_menu()
 	SaveManager.set_chapter_test_session(false)
 	_apply_cover_feedback()
-	if OS.is_debug_build():
-		var chapter_button := BOOK.button("章节测试 · F2", _open_chapter_tests, 25)
-		chapter_button.name = "ChapterTestButton"
-		BOOK.style_ribbon(chapter_button)
-		chapter_button.anchor_left = 0.79
-		chapter_button.anchor_right = 0.985
-		chapter_button.anchor_top = 0.925
-		chapter_button.anchor_bottom = 0.99
-		add_child(chapter_button)
 	if AudioManager != null and AudioManager.has_method("play_bgm"):
 		AudioManager.play_bgm("cassandra_memory", 1.5)
 

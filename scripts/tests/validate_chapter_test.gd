@@ -35,8 +35,9 @@ func run() -> void:
 	await frames()
 	check(not saver.is_chapter_test_session() and saver._get_slot_name() == "local_save", "Returning to the cover restores normal save selection")
 	var menu: Control = current_scene
-	await click(menu.get_node("ChapterTestButton"))
-	check(is_instance_valid(menu._chapter_picker), "Actual cover button opens the chapter selector")
+	check(not menu.has_node("ChapterTestButton") and not is_instance_valid(menu._chapter_picker), "Cover has no test button or open picker")
+	await press_f2()
+	check(is_instance_valid(menu._chapter_picker), "F2 opens the chapter selector")
 	await press_f2()
 	check(not is_instance_valid(menu._chapter_picker), "F2 closes the test selector")
 	await press_f2()

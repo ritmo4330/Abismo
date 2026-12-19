@@ -56,6 +56,16 @@ func run() -> void:
 			await idle()
 			check(not data.has_clue("1_puzzle_x_impossible_2"), "Reading the novel does not prematurely grant summary clues")
 			check(not "\n".join(spoken).contains("X站出来"), "Removed incorrect X action is never played")
+			start("1_1_puzzle_reasoning")
+			await idle()
+			var titles := ["【女仆案件现场】（故事第1-5段）", "【第一段讨论】（故事6-11段）", "【X的不可能犯罪其一】（故事12-14段）",
+				"【管家案件现场】（故事15-21段）", "【第二段讨论】（故事22-25段）", "【X的不可能犯罪其二】（故事26-29段）",
+				"【挑战读者规则】", "【出场人物】"]
+			var summaries := spoken.slice(spoken.size() - titles.size())
+			for i: int in titles.size():
+				check(i < summaries.size() and summaries[i].begins_with(titles[i] + "\n"), "Separate heading on one clue page: " + titles[i])
+			check(summaries.size() == 8 and summaries[5].contains("身体有问题。\n律师证明X双腿残疾"), "Both observations stay on the same X clue page")
+			check(data.has_clue("1_puzzle_x_impossible_2") and data.has_clue("1_puzzle_cast"), "Summary clues reach the handbook")
 		"orders": await validate_orders()
 		"arrivals": await validate_arrivals()
 		"hall": await validate_hall_responses()
