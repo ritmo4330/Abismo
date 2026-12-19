@@ -58,14 +58,23 @@ func _run() -> void:
 		if art == null:
 			continue
 		_check(room.get("room_id") == room_id, "Correct room loaded: " + room_id)
-		_check(art.background.texture != null, "Texture loaded: " + room_id)
+		if room_id == "flower_sea" and art.background.texture == null:
+			_check(art.background.get_node_or_null("TemporaryFlowerSea") != null, "Native flower sea is drawn")
+		else:
+			_check(art.background.texture != null and art.background.texture.get_width() > 1000, "Full-size painting: " + room_id)
 		_check(not _manager.current_player.visible, "No movable avatar: " + room_id)
-		_check(art.background.texture.get_size().x > 1000, "Full-size painting: " + room_id)
 		if room_id == "room_mu_zhi":
 			_check(art.background.texture.resource_path.ends_with("mu_room_clean-v1.png"), "Early chapter does not show later charred evidence")
 		for item: Node in room.find_children("*", "Area2D", true, false):
 			if item.get("clue_id") != null:
 				_check(art._hotspots.has(item.get_instance_id()), "Clue mapped: " + String(item.get("clue_id")))
+		if room_id == "room_lin_jiu":
+			_check_clue_at(art, Vector2(0.078, 0.815), "1_lin_2")
+			_check_clue_at(art, Vector2(0.245, 0.558), "1_lin_3")
+			_check_clue_at(art, Vector2(0.553, 0.733), "1_lin_4")
+		if room_id == "can_ting":
+			_check_clue_at(art, Vector2(0.512, 0.541), "1_dining_1")
+			_check_clue_at(art, Vector2(0.606, 0.448), "1_dining_2")
 		if room_id == "ch1_study":
 			_check(art._hotspots.size() >= 5, "All initial study objects mapped")
 		if room_id == "zhong_yue_lab":
@@ -73,6 +82,15 @@ func _run() -> void:
 		if room_id == "hall":
 			for view_id: String in ["kitchen", "pantry", "storeroom", "hall"]:
 				_check(art.set_view(view_id), "Service view opens: " + view_id)
+				if view_id == "storeroom":
+					_check(art.background.texture.resource_path.ends_with("storeroom_covered-v1.png"), "Rug initially hides trapdoor")
+					_check_clue_at(art, Vector2(0.14, 0.23), "1_storeroom_1")
+					_check_clue_at(art, Vector2(0.55, 0.745), "1_storeroom_2")
+					_data.discover_clue("1_storeroom_2", "test", "rug")
+					_check(art.current_view == "storeroom" and art.background.texture.resource_path.ends_with("/storeroom-v1.png"), "Investigating rug reveals hatch in place")
+					art.set_view("hall")
+					art.set_view("storeroom")
+					_check(art.background.texture.resource_path.ends_with("/storeroom-v1.png"), "Hatch remains visible when revisiting")
 				for item: Node in room.find_children("*", "Area2D", true, false):
 					if item.get("clue_id") != null:
 						var expected: String = String(art.config.get("clue_views", {}).get(item.clue_id, "hall"))
@@ -88,6 +106,11 @@ func _run() -> void:
 	await _validate_transition_queue()
 	print("Static art integration finished. failures=", _failures)
 	quit(0 if _failures == 0 else 1)
+
+
+func _check_clue_at(art: Node, point: Vector2, id: String) -> void:
+	var picked: Node = art.pick_hotspot(point * Vector2(1920, 1080))
+	_check(picked != null and picked.get("clue_id") == id, "Painted object selects " + id)
 
 
 func _visit(path: String) -> void:

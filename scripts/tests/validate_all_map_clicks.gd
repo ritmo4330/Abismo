@@ -78,6 +78,14 @@ func run() -> void:
 		for room_id: String in ROOMS:
 			if not await travel(room_id): continue
 			await collect_room()
+			if phase == "ch2_3_third_search" and room_id in hub.SOURCE.DREAM_ROOMS:
+				key(KEY_M)
+				await frames()
+				await click(hub._space_toggle)
+				await click(hub._dream_locations.get_node("Subconscious_" + room_id))
+				await pump()
+				check(manager.get_static_art_view() == "subconscious", "Map opens subconscious view: " + room_id)
+				await collect_room()
 			if room_id == "hall":
 				for view: String in ["view:kitchen", "view:pantry", "view:storeroom", "hall"]:
 					if await travel(view): await collect_room()
@@ -154,6 +162,13 @@ func collect_room() -> void:
 			check(data.has_clue(id), "Scene click collects " + id)
 			var panel: Node = host.get_node("CluePanel")
 			if panel.visible: await click(panel.close_button)
+			if id == "1_dining_2":
+				# The symbol lock now has a separate modal, independent of CluePanel.
+				var lock := manager.current_room.find_child("DiningBackdoorPanel", true, false) as CanvasLayer
+				check(lock != null and lock.visible, "Dining door click presents the lock")
+				key(KEY_ESCAPE)
+				await frames()
+				check(not paused, "Exiting the lock restores exploration")
 			await pump()
 			if attempt == 1 and not data.get_child_clue_ids(id).is_empty():
 				check(data.is_deep_unlocked(id), "Second click unlocks deep evidence: " + id)
@@ -258,6 +273,13 @@ func pump() -> void:
 		await process_frame
 		var step: String = flow.get_current_step_id()
 		if not visited_steps.has(step): visited_steps.append(step)
+		# A locked notebook prompts for a code and the discussion displays a
+		# document over the timeline. Both must return control before travelling.
+		if dialogue.current_timeline != null and dialogue.current_timeline.resource_path.ends_with("2_3_notebook_password.dtl") and dialogue.TextInput.input_confirmed.has_connections():
+			dialogue.TextInput.input_confirmed.emit("0000")
+		var document: Node = host.get_node("CluePanel")
+		if document.visible and document.layer == 240:
+			await click(document.close_button)
 		if dialogue.current_state == DialogicGameHandler.States.AWAITING_CHOICE and dialogue.current_timeline != null:
 			await create_timer(float(dialogue.Choices.reveal_delay) + float(dialogue.Choices.block_delay) + 0.15, true, false, true).timeout
 			var options: Array = dialogue.Choices.get_current_question_info().choices.filter(func(c: Dictionary) -> bool: return c.visible and not c.disabled)

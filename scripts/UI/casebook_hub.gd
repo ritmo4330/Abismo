@@ -26,6 +26,7 @@ var _actions: VBoxContainer
 var _talk_scroll: ScrollContainer
 var _talk_back: Button
 var _dock: PanelContainer
+var _task_panel: PanelContainer
 var _task_title: Label
 var _task_body: Label
 var _task_progress: ProgressBar
@@ -83,10 +84,10 @@ func build(host: Node) -> void:
 	_portrait_name = BOOK.label("", 32, true)
 	identity.add_child(_portrait_name)
 	_portrait_caption.hide()
-	var task := paper(Vector2(36, 770), Vector2(270, 254))
+	_task_panel = paper(Vector2(36, 770), Vector2(270, 254))
 	var task_column := VBoxContainer.new()
 	task_column.add_theme_constant_override("separation", 8)
-	task.add_child(task_column)
+	_task_panel.add_child(task_column)
 	_task_title = BOOK.label("当前目标", 25, true)
 	_task_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	task_column.add_child(_task_title)
@@ -259,6 +260,9 @@ func _layout() -> void:
 
 func room_loaded() -> void:
 	close_map()
+	# Keep the lower-left floor clickable where the stun gun lies under Lin's bed.
+	var lin_room := String(_host._current_room.get("room_id")) in ["room_lin_jiu", "ch1_crime_scene_lin_room"]
+	_task_panel.position.y = 198.0 if lin_room else 770.0
 	mode = "explore" if _travel_to_explore or FlowManager.get_current_room_id() in ["ch1_study", "shu_fang", "flower_sea"] else "home"
 	_travel_to_explore = false
 	_preview_id = ""

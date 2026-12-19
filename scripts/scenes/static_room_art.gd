@@ -77,12 +77,19 @@ func setup(target_room: Node2D, room_id: String) -> bool:
 func _resolve_asset() -> String:
 	if String(room.get("room_id")) == "ch1_crime_scene_lin_room" and FlowManager.get_current_step_id() == "ch1_2_crime_scene":
 		return "hall"
-	for variant: Dictionary in config.get("variants", []):
+	return _variant_asset(config)
+
+
+func _variant_asset(entry: Dictionary) -> String:
+	for variant: Dictionary in entry.get("variants", []):
+		var excluded := String(variant.get("unless_clue", ""))
+		if not excluded.is_empty() and DataManager.has_clue(excluded):
+			continue
 		var clue: String = String(variant.get("clue", ""))
 		var steps: Array = variant.get("steps", [])
 		if (not clue.is_empty() and DataManager.has_clue(clue)) or steps.has(FlowManager.get_current_step_id()):
 			return String(variant.asset)
-	return String(config.get("asset", ""))
+	return String(entry.get("asset", ""))
 
 func _sync_dream_filter() -> void:
 	if _dream_material != null:
@@ -93,10 +100,18 @@ func _process(_delta: float) -> void:
 
 
 func _on_clue_state_changed(_clue_id: String) -> void:
-	if not get_views().is_empty() or background == null:
+	if background == null:
 		return
-	var texture: Texture2D = _load_texture(_resolve_asset())
-	if texture != null:
+	# Refresh only the current view. Changing a clue must not navigate out of a
+	# service room or the subconscious, or replay a view's entry dialogue.
+	var asset := _resolve_asset()
+	if not current_view.is_empty():
+		var view: Dictionary = get_views().get(current_view, {})
+		if view.is_empty():
+			return
+		asset = _variant_asset(view)
+	var texture: Texture2D = _load_texture(asset)
+	if texture != null and texture != background.texture:
 		_apply_texture(texture)
 
 
@@ -210,7 +225,7 @@ func set_view(view_id: String) -> bool:
 	var views: Dictionary = get_views()
 	if not views.has(view_id):
 		return false
-	var texture: Texture2D = _load_texture(String(views[view_id].get("asset", "")))
+	var texture: Texture2D = _load_texture(_variant_asset(views[view_id]))
 	if texture == null:
 		return false
 	current_view = view_id

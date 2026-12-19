@@ -42,7 +42,7 @@ func run() -> void:
 	await process_frame
 	check(not routes.reachable("can_ting").has("flower_sea"), "Map cannot bypass the locked rear door")
 	check(not flow.request_scene(RULES.SCENE, "SpawnFromDining"), "Direct navigation cannot bypass the lock")
-	await click_world(Vector2(0.93, 0.4))
+	await click_world(Vector2(0.606, 0.448))
 	var panel := lock_panel()
 	check(panel != null and paused, "Painted clue hotspot opens the lock modal, not only a dead-end description")
 	if panel == null:
@@ -68,7 +68,7 @@ func run() -> void:
 	for npc: String in ["mu", "zhou", "lin"]: data.set_flag("source_research/" + npc, false)
 	check(RULES.ready(), "Legacy research evidence is recognized without replaying conversations")
 	check(not RULES.confirm(["α", "β", "γ", "γ"]), "Repeated handprints do not count as four symbols")
-	await click_world(Vector2(0.93, 0.4))
+	await click_world(Vector2(0.606, 0.448))
 	panel = lock_panel()
 	for index: int in 3: panel.buttons[index].button_pressed = true
 	panel.confirm()
@@ -79,7 +79,7 @@ func run() -> void:
 		await capture("flower-backdoor-lock.png")
 	panel.close()
 	await settle()
-	await click_world(Vector2(0.93, 0.4))
+	await click_world(Vector2(0.606, 0.448))
 	panel = lock_panel()
 	check(panel.handprints.is_empty(), "Cancelled selections do not masquerade as confirmed handprints")
 	if OS.get_cmdline_user_args().has("--lock-only"):
@@ -125,7 +125,7 @@ func run() -> void:
 	check(data.has_clue("3_flower_sea_2") and data.has_clue("3_flower_sea_1"), "Collected garden evidence persists across load")
 	await click_world(Vector2(0.84, 0.36))
 	check(flow.get_current_room_id() == "can_ting", "Clicking the painted return door actually reaches the dining room")
-	await click_world(Vector2(0.93, 0.4))
+	await click_world(Vector2(0.606, 0.448))
 	check(flow.get_current_room_id() == "flower_sea" and not paused, "Confirmed door reopens without repeating the mechanism")
 	check(routes.travel("hall"), "Map navigation also works from the new garden room")
 	await settle()
