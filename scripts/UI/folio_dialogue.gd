@@ -27,6 +27,8 @@ func _apply_export_overrides() -> void:
 	var text_node: DialogicNode_DialogText = %DialogicNode_DialogText
 	if not text_node.started_revealing_text.is_connected(_layout_folio):
 		text_node.started_revealing_text.connect(_layout_folio)
+	if not Engine.is_editor_hint() and not text_node.is_connected("restored_text", _layout_folio):
+		text_node.connect("restored_text", _layout_folio)
 	if not is_instance_valid(_bookmarks):
 		_bookmarks = Control.new()
 		_bookmarks.name = "FolioBookmarks"
@@ -137,6 +139,7 @@ func _fit_text(revision: int) -> void:
 		sizer.size.y = minf(view.y * 0.55, text_node.get_content_height() + (146 + DOWN_SHIFT) * ratio)
 		sizer.position.y = -sizer.size.y + DOWN_SHIFT * ratio
 		await tree.process_frame
+	if not is_inside_tree() or revision != _fit_revision: return
 	var font_size: int = text_node.get_theme_font_size("normal_font_size")
 	while revision == _fit_revision and text_node.get_content_height() > text_node.size.y + 1 and font_size > maxi(18, roundi(24 * ratio)):
 		font_size -= 1

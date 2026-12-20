@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal acknowledged
 const BOOK = preload("res://scripts/UI/casebook_style.gd")
+const Board = preload("res://scripts/UI/board_skin.gd")
 var continue_button: Button
 
 func build(title: String, conclusion: String) -> void:
@@ -17,7 +18,8 @@ func build(title: String, conclusion: String) -> void:
 	var paper := PanelContainer.new()
 	paper.custom_minimum_size = Vector2(700, 380)
 	paper.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	BOOK.decorate(paper)
+	paper.theme = Board.theme()
+	paper.add_theme_stylebox_override("panel", Board.zoom_sheet(Board.REASONING))
 	center.add_child(paper)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 20)
@@ -27,6 +29,7 @@ func build(title: String, conclusion: String) -> void:
 	heading.add_theme_color_override("font_color", BOOK.RED)
 	column.add_child(heading)
 	var question := BOOK.label(title, 28, true)
+	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(question)
 	var body := RichTextLabel.new()
@@ -35,5 +38,5 @@ func build(title: String, conclusion: String) -> void:
 	body.text = conclusion
 	column.add_child(body)
 	continue_button = BOOK.button("继续", func() -> void: acknowledged.emit(), 28)
-	BOOK.style_ribbon(continue_button)
+	Board.action(continue_button)
 	column.add_child(continue_button)
