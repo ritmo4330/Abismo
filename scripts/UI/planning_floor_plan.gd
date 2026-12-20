@@ -38,7 +38,7 @@ func _ready() -> void:
 		tab.toggle_mode = true
 		tab.position = Vector2(8 + (floor_index - 1) * 166, 2)
 		tab.size = Vector2(154, 60)
-		STYLE.style_ribbon(tab)
+		preload("res://scripts/UI/investigation_print.gd").index_button(tab)
 		add_child(tab)
 		_floor_tabs.append(tab)
 	for id: String in ROOMS:

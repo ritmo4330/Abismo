@@ -213,8 +213,8 @@ func _add_npc_button(npc: NpcDialogue) -> void:
 	var names: Dictionary = {"butler": "管家", "meta": "梅塔", "mu": "穆执", "zhou": "周崇安", "lin": "林玖", "wu": "乌停湘", "zhong": "钟歧"}
 	var intro_ids: Dictionary = {"mu": "Mu", "zhou": "Zhou", "lin": "Lin", "wu": "Wu", "zhong": "Zhong"}
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(520, 60)
-	preload("res://scripts/UI/casebook_style.gd").style_ribbon(button)
+	button.custom_minimum_size = Vector2(552, 62)
+	preload("res://scripts/UI/investigation_print.gd").index_button(button)
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(_on_action_pressed.bind(npc))

@@ -1,5 +1,8 @@
 extends Control
 
+const SystemBook = preload("res://scripts/UI/system_book.gd")
+const Print = preload("res://scripts/UI/investigation_print.gd")
+const Board = preload("res://scripts/UI/board_skin.gd")
 const BOOK = preload("res://scripts/UI/casebook_style.gd")
 const TASKS = preload("res://scripts/UI/investigation_tasks.gd")
 const PLAN = preload("res://scripts/UI/planning_floor_plan.gd")
@@ -30,7 +33,7 @@ var _task_panel: PanelContainer
 var _task_title: Label
 var _task_body: Label
 var _task_progress: ProgressBar
-var _map_overlay: Control
+var _map_overlay: SystemBook
 var _map_location: Label
 var _map_heading: Label
 var _map_task: Label
@@ -40,7 +43,6 @@ var _buttons: Dictionary = {}
 var _clock := 0.0
 var _travel_to_explore := false
 var _space_toggle: Button
-var _map_title: Label
 var _dream_locations: VBoxContainer
 var _pending_subconscious_room := ""
 
@@ -49,7 +51,7 @@ func build(host: Node) -> void:
 	name = "InvestigationDesk"
 	size = CANVAS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	theme = BOOK.theme()
+	theme = Board.theme()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_portrait_shadow = TextureRect.new()
 	_portrait_shadow.position = Vector2(344, 136)
@@ -67,67 +69,84 @@ func build(host: Node) -> void:
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_portrait)
-	var location := paper(Vector2(36, 66), Vector2(270, 108))
-	location.add_theme_stylebox_override("panel", BOOK.cut_style("location"))
-	var location_column := VBoxContainer.new()
-	location_column.add_theme_constant_override("separation", 0)
-	location.add_child(location_column)
-	location_column.add_child(BOOK.label("当前位置", 20))
-	_host._room_name_label = BOOK.label("", 32, true)
-	location_column.add_child(_host._room_name_label)
-	_portrait_caption = paper(Vector2(910, 920), Vector2(260, 104))
-	_portrait_caption.add_theme_stylebox_override("panel", BOOK.cut_style("name"))
-	var identity := VBoxContainer.new()
-	identity.add_theme_constant_override("separation", 2)
-	_portrait_caption.add_child(identity)
-	identity.add_child(BOOK.label("人物", 19))
-	_portrait_name = BOOK.label("", 32, true)
-	identity.add_child(_portrait_name)
+	_host._room_name_label = BOOK.label("", 31, true)
+	Print.plate(self, Rect2(36, 62, 306, 82), "当前位置", 118, _host._room_name_label)
+	_portrait_name = BOOK.label("", 31, true)
+	_portrait_caption = Print.plate(self, Rect2(902, 932, 250, 82), "人物", 85, _portrait_name)
 	_portrait_caption.hide()
-	_task_panel = paper(Vector2(36, 770), Vector2(270, 254))
-	var task_column := VBoxContainer.new()
-	task_column.add_theme_constant_override("separation", 8)
-	_task_panel.add_child(task_column)
-	_task_title = BOOK.label("当前目标", 25, true)
-	_task_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	task_column.add_child(_task_title)
-	task_column.add_child(HSeparator.new())
-	_task_body = BOOK.label("", 26)
+	_build_target()
+	_build_directory()
+	_build_dock()
+	_build_map()
+	EventBus.ui_panel_focus_requested.connect(func(_id: String) -> void: close_map())
+	_layout()
+
+func _build_target() -> void:
+	_task_panel = Print.binder(self, Rect2(36, 780, 298, 245), true)
+	_task_panel.name = "InvestigationGoal"
+	_task_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 9)
+	_task_panel.add_child(column)
+	var caption := Print.heading("当前目标", 26)
+	caption.custom_minimum_size.y = 37
+	column.add_child(caption)
+	_task_title = BOOK.label("", 31, true)
+	_task_title.add_theme_color_override("font_color", Board.RED)
+	column.add_child(_task_title)
+	_task_body = BOOK.label("", 25)
+	_task_body.custom_minimum_size.x = 247
 	_task_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	task_column.add_child(_task_body)
+	column.add_child(_task_body)
 	_task_progress = ProgressBar.new()
-	_task_progress.custom_minimum_size.y = 5
+	_task_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_task_progress.custom_minimum_size.y = 7
 	_task_progress.show_percentage = false
-	_task_progress.add_theme_stylebox_override("background", BOOK.surface(Color("d9cfbd"), 0))
-	_task_progress.add_theme_stylebox_override("fill", BOOK.surface(BOOK.RED, 0))
-	task_column.add_child(_task_progress)
-	_paper = paper(Vector2(1210, 168), Vector2(640, 752))
-	_paper.name = "CaseNewspaper"
-	BOOK.decorate(_paper, false, "newspaper")
+	_task_progress.add_theme_stylebox_override("background", BOOK.surface(Color(Board.INK, 0.2), 0))
+	_task_progress.add_theme_stylebox_override("fill", BOOK.surface(Board.RED, 0))
+	column.add_child(_task_progress)
+	_task_panel.resized.connect(_place_target)
+	_task_panel.minimum_size_changed.connect(_fit_target)
+
+func _fit_target() -> void:
+	_task_panel.size.y = maxf(215, _task_panel.get_combined_minimum_size().y)
+
+func _place_target() -> void:
+	# Lin's room has a floor hotspot at the usual lower left position.
+	var room: Node = _host._current_room
+	var lin_room := is_instance_valid(room) and String(room.get("room_id")) in ["room_lin_jiu", "ch1_crime_scene_lin_room"]
+	_task_panel.position.y = 180 if lin_room else 1036 - _task_panel.size.y
+
+func _build_directory() -> void:
+	_paper = Print.binder(self, Rect2(1200, 124, 646, 808))
+	_paper.name = "InvestigationDirectory"
 	_host._navigation_panel = _paper
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 16)
 	_paper.add_child(column)
-	var masthead := BOOK.label("异  数", 32, true)
-	masthead.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(masthead)
-	column.add_child(HSeparator.new())
-	_title = BOOK.label("雪墅调查", 23, true)
-	_title.add_theme_color_override("font_color", BOOK.MUTED)
-	column.add_child(_title)
+	var heading := HBoxContainer.new()
+	heading.custom_minimum_size.y = 69
+	heading.add_theme_constant_override("separation", 22)
+	column.add_child(heading)
+	_title = Print.heading("雪墅调查", 46)
+	heading.add_child(_title)
+	var line := Print.rule()
+	line.color = Color(Print.LIGHT, 0.7)
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	heading.add_child(line)
+	heading.add_child(Print.heading("异 数", 30))
 	_actions = VBoxContainer.new()
 	_actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	_actions.add_theme_constant_override("separation", 8)
+	_actions.add_theme_constant_override("separation", 2)
 	column.add_child(_actions)
-	for entry: Array in [["reason", "推理", host._on_manual_pressed], ["talk", "对话", show_dialogues], ["explore", "探索", show_exploration]]:
-		var button := BOOK.button(entry[1], entry[2], 68)
-		button.custom_minimum_size.y = 102
-		button.add_theme_font_override("font", BOOK.display_font())
-		button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.add_theme_stylebox_override("normal", BOOK.surface(Color.TRANSPARENT, 18))
-		button.add_theme_stylebox_override("hover", BOOK.surface(Color(0.48, 0.22, 0.14, 0.055), 18))
-		button.add_theme_stylebox_override("pressed", BOOK.surface(Color(0.48, 0.22, 0.14, 0.10), 18))
+	for entry: Array in [["reason", "推理", _host._on_manual_pressed], ["talk", "对话", show_dialogues], ["explore", "探索", show_exploration]]:
+		var button := BOOK.button(entry[1], entry[2], 62)
+		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_override("font", BOOK.display_font(800))
+		Print.index_button(button)
+		button.draw.connect(Print.action_marks.bind(button, entry[0]))
 		_actions.add_child(button)
 		_buttons[entry[0]] = button
 	_talk_scroll = ScrollContainer.new()
@@ -138,118 +157,91 @@ func build(host: Node) -> void:
 	_host._npc_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_host._npc_row.add_theme_constant_override("v_separation", 6)
 	_talk_scroll.add_child(_host._npc_row)
-	_talk_back = BOOK.button("返回调查菜单", show_home, 26)
-	_talk_back.custom_minimum_size.y = 50
+	_talk_back = BOOK.button("返回调查菜单", show_home, 27)
+	_talk_back.custom_minimum_size.y = 54
+	Print.cloth_button(_talk_back, true)
 	column.add_child(_talk_back)
-	column.add_child(HSeparator.new())
-	var footer := HFlowContainer.new()
-	footer.add_theme_constant_override("h_separation", 8)
-	footer.add_theme_constant_override("v_separation", 10)
+	var footer := HBoxContainer.new()
+	footer.custom_minimum_size.y = 65
+	footer.add_theme_constant_override("separation", 1)
 	column.add_child(footer)
 	for entry: Array in [["手册", open_clues], ["任务", open_tasks], ["地图", open_map], ["历史", open_history], ["存档", save_game], ["读档", load_game], ["系统", open_system]]:
-		var button := BOOK.button(entry[0], entry[1], 23)
-		button.custom_minimum_size = Vector2(66, 42)
-		footer.add_child(button)
-	_dock = paper(Vector2(550, 960), Vector2(820, 84))
-	_dock.name = "ExplorationDock"
-	_dock.add_theme_stylebox_override("panel", BOOK.paper_style())
-	var dock_row := HBoxContainer.new()
-	_dock.add_child(dock_row)
-	for entry: Array in [["调查菜单", show_home], ["地图", open_map], ["线索", open_clues], ["推理", host._on_manual_pressed]]:
 		var button := BOOK.button(entry[0], entry[1], 25)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		dock_row.add_child(button)
-	_build_map()
-	EventBus.ui_panel_focus_requested.connect(func(_id: String) -> void: close_map())
-	_layout()
+		Print.cloth_button(button)
+		footer.add_child(button)
 
-func paper(at: Vector2, dimensions: Vector2) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.position = at
-	panel.size = dimensions
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(panel)
-	BOOK.decorate(panel)
-	return panel
+func _build_dock() -> void:
+	_dock = Print.strip(self, Rect2(550, 966, 820, 86))
+	_dock.name = "ExplorationDock"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	_dock.add_child(row)
+	for entry: Array in [["调查菜单", show_home], ["地图", open_map], ["线索", open_clues], ["推理", _host._on_manual_pressed]]:
+		var button := BOOK.button(entry[0], entry[1], 30)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if row.get_child_count() == 0:
+			Print.cloth_button(button, true)
+			button.size_flags_stretch_ratio = 1.32
+		else:
+			if row.get_child_count() > 1:
+				var divider := Print.rule(true)
+				divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				divider.custom_minimum_size.y = 38
+				row.add_child(divider)
+			Print.index_button(button)
+			button.add_theme_font_override("font", BOOK.display_font())
+		row.add_child(button)
 
 func _build_map() -> void:
-	_map_overlay = Control.new()
+	_map_overlay = SystemBook.new()
 	_map_overlay.name = "MapOverlay"
-	_map_overlay.size = CANVAS
-	_map_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_map_overlay)
-	var dimmer := ColorRect.new()
-	dimmer.size = CANVAS
-	dimmer.color = Color(0.02, 0.025, 0.03, 0.63)
-	_map_overlay.add_child(dimmer)
-	var book := PanelContainer.new()
+	_map_overlay.build("雪墅调查", "地图", close_map, Board.DARK)
+	var book := _map_overlay.paper
 	book.name = "VillaMapBook"
-	book.position = Vector2(120, 55)
-	book.size = Vector2(1680, 970)
-	_map_overlay.add_child(book)
-	BOOK.decorate(book, true)
-	var pages := HBoxContainer.new()
-	pages.add_theme_constant_override("separation", 58)
-	book.add_child(pages)
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pages.add_child(left)
-	var map_header := HBoxContainer.new()
-	left.add_child(map_header)
-	_map_title = BOOK.label("别墅 · 平面图", 36, true)
-	_map_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_header.add_child(_map_title)
+	_map_overlay.set_title("别墅 · 平面图")
+	_floor_plan = PLAN.new()
+	_floor_plan.location_selected.connect(_on_map_selected)
+	Board.place(book, _floor_plan, Rect2(721, 218, 963, 717))
 	_space_toggle = BOOK.button("潜意识", _toggle_map_space, 28)
 	_space_toggle.name = "SubconsciousMap"
-	_space_toggle.custom_minimum_size = Vector2(168, 58)
-	map_header.add_child(_space_toggle)
-	left.add_child(HSeparator.new())
-	_floor_plan = PLAN.new()
-	_floor_plan.custom_minimum_size = Vector2(730, 790)
-	_floor_plan.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_floor_plan.location_selected.connect(_on_map_selected)
-	left.add_child(_floor_plan)
+	Print.cloth_button(_space_toggle, true)
+	Board.place(book, _space_toggle, Rect2(1434, 220, 169, 60))
 	_dream_locations = VBoxContainer.new()
 	_dream_locations.name = "SubconsciousLocations"
 	_dream_locations.add_theme_constant_override("separation", 18)
-	_dream_locations.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(_dream_locations)
-	_dream_locations.add_child(BOOK.label("潜意识房间", 34, true))
+	Board.place(book, _dream_locations, Rect2(744, 309, 893, 594))
 	for id: String in SOURCE.DREAM_ROOMS:
 		var button := BOOK.button(String(SOURCE.DREAM_ROOMS[id].name) + "的潜意识房间", _enter_subconscious_room.bind(id), 30)
 		button.name = "Subconscious_" + id
 		button.custom_minimum_size.y = 76
-		BOOK.style_ribbon(button)
+		Print.index_button(button)
 		_dream_locations.add_child(button)
 	_dream_locations.hide()
-	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 730
-	right.add_theme_constant_override("separation", 16)
-	pages.add_child(right)
-	_map_heading = BOOK.label("当前位置", 24)
-	right.add_child(_map_heading)
-	_map_location = BOOK.label("", 38, true)
-	_map_location.add_theme_color_override("font_color", BOOK.RED)
-	right.add_child(_map_location)
-	right.add_child(HSeparator.new())
+	var column := _map_overlay.menu
+	column.position.y = 222
+	column.size.y = 602
+	_map_heading = BOOK.label("当前位置", 25)
+	column.add_child(_map_heading)
+	_map_location = BOOK.label("", 36, true)
+	_map_location.add_theme_color_override("font_color", Board.RED)
+	column.add_child(_map_location)
+	column.add_child(Print.rule())
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(scroll)
+	column.add_child(scroll)
 	_host._navigation_row = HFlowContainer.new()
 	_host._navigation_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_host._navigation_row.add_theme_constant_override("h_separation", 12)
-	_host._navigation_row.add_theme_constant_override("v_separation", 16)
+	_host._navigation_row.add_theme_constant_override("h_separation", 6)
+	_host._navigation_row.add_theme_constant_override("v_separation", 3)
 	scroll.add_child(_host._navigation_row)
-	right.add_child(BOOK.label("当前目标", 28, true))
+	column.add_child(BOOK.label("当前目标", 28, true))
 	_map_task = BOOK.label("", 26)
 	_map_task.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.add_child(_map_task)
-	var back := BOOK.button("返回", close_map, 30)
-	back.custom_minimum_size = Vector2(140, 62)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_END
-	BOOK.style_ribbon(back)
-	right.add_child(back)
+	column.add_child(_map_task)
+	_map_overlay.footer("返回", close_map)
 	_map_overlay.hide()
 
 func _layout() -> void:
@@ -260,9 +252,7 @@ func _layout() -> void:
 
 func room_loaded() -> void:
 	close_map()
-	# Keep the lower-left floor clickable where the stun gun lies under Lin's bed.
-	var lin_room := String(_host._current_room.get("room_id")) in ["room_lin_jiu", "ch1_crime_scene_lin_room"]
-	_task_panel.position.y = 198.0 if lin_room else 770.0
+	_place_target()
 	mode = "explore" if _travel_to_explore or FlowManager.get_current_room_id() in ["ch1_study", "shu_fang", "flower_sea"] else "home"
 	_travel_to_explore = false
 	_preview_id = ""
@@ -301,7 +291,7 @@ func _process(delta: float) -> void:
 
 func _refresh_task() -> void:
 	var task: Dictionary = TASKS.current()
-	_task_title.text = "当前目标\n" + String(task.title)
+	_task_title.text = String(task.title)
 	var progress := "\n%d / %d" % [task.found, task.total] if int(task.total) > 0 else ""
 	_task_body.text = String(task.body) + progress
 	_task_progress.visible = int(task.total) > 0
@@ -419,7 +409,6 @@ func open_map(task_page: bool = false) -> void:
 			_destinations[id] = routes[id]
 			var label: String = String(_host.ROOM_DISPLAY_NAMES.get(id, id))
 			var option := BOOK.button(label, _on_map_selected.bind(id), 26)
-			option.custom_minimum_size = Vector2(290, 52)
 			_host._navigation_row.add_child(option)
 	var art: Node = _host._current_room.get_node_or_null("StaticRoomArt")
 	if art != null and not locked:
@@ -435,15 +424,16 @@ func open_map(task_page: bool = false) -> void:
 	_space_toggle.disabled = locked or not SOURCE.available()
 	_space_toggle.tooltip_text = "第三轮搜证开启潜意识房间" if _space_toggle.disabled else "分别进入每个人的潜意识房间"
 	_space_toggle.text = "潜意识"
-	_map_title.text = "别墅 · 平面图"
+	_map_overlay.set_title("别墅 · 平面图")
 	_floor_plan.show()
 	_dream_locations.hide()
 	for node: Node in _host._navigation_row.get_children():
 		var option := node as Button
 		if option == null: continue
-		option.custom_minimum_size = Vector2(290, 58)
+		option.custom_minimum_size = Vector2(172, 49)
+		option.add_theme_font_size_override("font_size", 23)
 		option.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		BOOK.style_ribbon(option)
+		Print.index_button(option)
 	_host._navigation_row.get_parent().visible = not task_page
 	_map_location.text = String(TASKS.current().title) if task_page else _host._room_name_label.text
 	_map_heading.text = "当前任务" if task_page else "当前位置"
@@ -463,7 +453,7 @@ func _toggle_map_space() -> void:
 	_floor_plan.visible = not subconscious
 	_dream_locations.visible = subconscious
 	_space_toggle.text = "别墅" if subconscious else "潜意识"
-	_map_title.text = "潜意识 · 房间" if subconscious else "别墅 · 平面图"
+	_map_overlay.set_title("潜意识 · 房间" if subconscious else "别墅 · 平面图")
 	_host._navigation_row.get_parent().visible = not subconscious
 	for child: Node in _dream_locations.get_children():
 		if child is Button:
@@ -534,7 +524,7 @@ func open_system() -> void:
 func open_history() -> void:
 	open_system()
 	var panel: Node = get_tree().current_scene.get_node_or_null("SystemPanel")
-	if panel != null and panel.visible: panel.call("_open_history")
+	if panel != null and panel.visible: panel.open_history()
 
 func _open_panel(node_name: String, method: String) -> void:
 	close_map()

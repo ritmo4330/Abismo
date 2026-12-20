@@ -1,17 +1,16 @@
 extends Node
 
+const Print = preload("res://scripts/UI/investigation_print.gd")
+const BOOK = preload("res://scripts/UI/casebook_style.gd")
 const DEFAULT_DURATION: float = 1.2
 const MAX_QUEUED_NOTICES: int = 3
 const TOAST_PANEL_SCENE_PATH: String = "res://scenes/UI/toast_panel.tscn"
 const TOAST_WIDTH: float = 520.0
 const TOAST_RIGHT_MARGIN: float = 16.0
-const TOAST_MIN_HEIGHT: float = 96.0
-const TOAST_MAX_HEIGHT: float = 180.0
-const TOAST_VERTICAL_PADDING: float = 24.0
-
 var _canvas_layer: CanvasLayer = null
 var _panel: PanelContainer = null
 var _label: Label = null
+var _tag: Label
 var _remaining_time: float = 0.0
 var _notice_queue: Array[Dictionary] = []
 var _is_showing_notice: bool = false
@@ -76,20 +75,16 @@ func _create_ui() -> void:
 
 	_panel = _canvas_layer.get_node_or_null("ToastRoot/ToastPanel") as PanelContainer
 	_label = _canvas_layer.get_node_or_null("ToastRoot/ToastPanel/Margin/Message") as Label
-	if _panel == null or _label == null:
+	_tag = _canvas_layer.get_node_or_null("ToastRoot/ToastPanel/Margin/Tag") as Label
+	if _panel == null or _label == null or _tag == null:
 		push_error("ToastManager: toast panel scene is missing ToastPanel or Message node.")
 		return
-	var book: Script = load("res://scripts/UI/casebook_style.gd")
-	book.decorate(_panel)
-	_panel.add_theme_stylebox_override("panel", book.cut_style("name"))
-	_panel.anchor_top = 0.035
-	_panel.anchor_bottom = 0.035
-	_label.add_theme_color_override("font_color", book.INK)
-	var settings := LabelSettings.new()
-	settings.font = book.reading_font()
-	settings.font_size = 26
-	settings.font_color = book.INK
-	_label.label_settings = settings
+	Print.frame_strip(_panel)
+	_tag.add_theme_stylebox_override("normal", Print.stock(Print.RUST))
+	_tag.add_theme_font_override("font", BOOK.display_font())
+	_tag.add_theme_color_override("font_color", Print.LIGHT)
+	_label.add_theme_font_override("font", BOOK.reading_font())
+	_label.add_theme_color_override("font_color", Print.Board.INK)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 
 func _on_viewport_resized() -> void:
@@ -100,7 +95,11 @@ func _display(payload: Dictionary) -> void:
 	if _panel == null or _label == null:
 		return
 
-	_label.text = String(payload.get("message", ""))
+	var message := String(payload.message)
+	var divider := message.find("：")
+	var tagged := divider > 0 and divider <= 8 and divider < message.length() - 1
+	_tag.text = message.left(divider) if tagged else ""
+	_label.text = message.substr(divider + 1) if tagged else message
 	_resize_panel_to_message()
 	_panel.visible = true
 	_remaining_time = max(0.2, float(payload.get("duration", DEFAULT_DURATION)))
@@ -143,20 +142,15 @@ func _resize_panel_to_message() -> void:
 	if _panel == null or _label == null:
 		return
 	var view_width := get_viewport().get_visible_rect().size.x
-	var width := clampf(view_width * 0.29, 340.0, TOAST_WIDTH)
-	_panel.custom_minimum_size.x = width
-	_label.custom_minimum_size.x = width - 96.0
-	if _label.label_settings != null:
-		_label.label_settings.font_size = 22 if view_width < 1500 else 26
-
-	var text_height: float = _label.get_theme_font("font").get_multiline_string_size(
-		_label.text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		_label.custom_minimum_size.x,
-		_label.get_theme_font_size("font_size")
-	).y
-	var panel_height: float = clampf(text_height + TOAST_VERTICAL_PADDING, TOAST_MIN_HEIGHT, TOAST_MAX_HEIGHT)
-
+	var scale := clampf(view_width / 1920.0, 0.67, 1.0)
+	var width := minf(TOAST_WIDTH * scale, view_width - 2 * TOAST_RIGHT_MARGIN)
+	_tag.add_theme_font_size_override("font_size", roundi(24 * scale))
+	_tag.custom_minimum_size.x = 10.0 if _tag.text.is_empty() else (26 + 24 * _tag.text.length()) * scale
+	_label.add_theme_font_size_override("font_size", roundi(26 * scale))
+	# Stay above the printed title and close mark. The container grows
+	# downwards to accommodate longer notifications without clipping.
+	_panel.custom_minimum_size = Vector2(width, 68 * scale)
+	_panel.offset_top = 10 * scale
 	_panel.offset_left = -width - TOAST_RIGHT_MARGIN
 	_panel.offset_right = -TOAST_RIGHT_MARGIN
-	_panel.offset_bottom = panel_height
+	_panel.offset_bottom = _panel.offset_top + _panel.custom_minimum_size.y

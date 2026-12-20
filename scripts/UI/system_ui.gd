@@ -293,6 +293,12 @@ func _refresh_history() -> void:
 	_history_body.scroll_to_line(maxi(0, _history_body.get_line_count() - 1))
 
 
+func open_history() -> void:
+	if not _is_open: return
+	_book.select(1)
+	_refresh_history()
+
+
 func _open_reasoning() -> void:
 	_close_panel()
 	var reasoning := get_tree().current_scene.get_node_or_null("SuspicionPanel")

@@ -14,11 +14,11 @@ var _pages: Array[Control] = []
 var _titles: Array[String] = []
 var _buttons: Array[Button] = []
 
-func build(section: String, tab: String, close: Callable) -> void:
+func build(section: String, tab: String, close: Callable, backdrop := Color(0.07, 0.05, 0.04, 0.83)) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Board.theme()
 	var dim := ColorRect.new()
-	dim.color = Color(0.07, 0.05, 0.04, 0.83)
+	dim.color = backdrop
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	paper = TextureRect.new()
