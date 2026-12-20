@@ -16,7 +16,7 @@
 script = ExtResource("2")
 scene = ExtResource("1")
 overrides = {
-"global_font": "\"res://assets/art/casebook/LXGWWenKaiGB-Regular.ttf\"",
+"global_font": "\"res://assets/UI/board_v2/ChillHuoSong_F_Regular.otf\"",
 "global_font_size": "36.0"
 }
 

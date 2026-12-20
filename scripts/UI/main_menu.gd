@@ -6,7 +6,6 @@ extends Control
 
 const GAME_ROOT_SCENE_PATH: String = "res://scenes/game_root.tscn"
 const BOOK = preload("res://scripts/UI/casebook_style.gd")
-const COVER_FEEDBACK = preload("res://scripts/UI/cover_button_style.gd")
 const CHAPTER_PICKER = preload("res://scripts/UI/chapter_test_picker.gd")
 const CHAPTER_BOOT = preload("res://scripts/flow/services/chapter_test_bootstrap.gd")
 var _menu_overlay: Control
@@ -15,7 +14,6 @@ var _chapter_picker: Control
 func _ready():
 	GameManager.enter_main_menu()
 	SaveManager.set_chapter_test_session(false)
-	_apply_cover_feedback()
 	if AudioManager != null and AudioManager.has_method("play_bgm"):
 		AudioManager.play_bgm("cassandra_memory", 1.5)
 
@@ -31,19 +29,6 @@ func _ready():
 		settings.mouse_filter = Control.MOUSE_FILTER_STOP
 		settings.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		settings.pressed.connect(_open_settings)
-
-func _apply_cover_feedback() -> void:
-	# The cover and labels are one authored image. Keep that artwork and its
-	# original hit areas; draw feedback only over each existing paper tag.
-	for key: String in ["StartButton", "LoadButton", "SettingsButton", "QuitButton"]:
-		var button: Button = get_node(key)
-		button.flat = false
-		for state: String in ["hover", "pressed"]:
-			var feedback := COVER_FEEDBACK.new()
-			feedback.source_rect = Rect2(Vector2(button.anchor_left * 1560, button.anchor_top * 900), Vector2((button.anchor_right - button.anchor_left) * 1560, (button.anchor_bottom - button.anchor_top) * 900))
-			feedback.outline = PackedVector2Array(COVER_FEEDBACK.OUTLINES[key])
-			feedback.is_pressed = state == "pressed"
-			button.add_theme_stylebox_override(state, feedback)
 
 func _on_start_button_pressed():
 	if SaveManager != null:

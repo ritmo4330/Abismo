@@ -17,191 +17,167 @@ grow_vertical = 2
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.905, 0.894, 0.852, 1)
+color = Color(0.133, 0.118, 0.114, 1)
 mouse_filter = 2
 
-[node name="Content" type="MarginContainer" parent="Screen"]
+[node name="Content" type="TextureRect" parent="Screen"]
 unique_name_in_owner = true
-theme_override_constants/margin_left = 36
-theme_override_constants/margin_right = 36
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_bottom = 26
+expand_mode = 1
 
-[node name="Page" type="VBoxContainer" parent="Screen/Content"]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="Header" type="HBoxContainer" parent="Screen/Content/Page"]
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="ScreenTitle" type="Label" parent="Screen/Content/Page/Header"]
+[node name="CloseButton" type="Button" parent="Screen/Content"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 1
-text = "推理"
 
-[node name="CaseTitle" type="Label" parent="Screen/Content/Page/Header"]
+[node name="SuspicionPane" type="PanelContainer" parent="Screen/Content"]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "本轮推理"
+offset_left = 242.0
+offset_top = 206.0
+offset_right = 644.0
+offset_bottom = 494.0
 
-[node name="CloseButton" type="Button" parent="Screen/Content/Page/Header"]
-unique_name_in_owner = true
+[node name="Content" type="VBoxContainer" parent="Screen/Content/SuspicionPane"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 52)
-text = "返回调查"
+theme_override_constants/separation = 8
 
-[node name="HeaderRule" type="HSeparator" parent="Screen/Content/Page"]
-layout_mode = 2
-
-[node name="Columns" type="HBoxContainer" parent="Screen/Content/Page"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 18
-
-[node name="EvidencePane" type="PanelContainer" parent="Screen/Content/Page/Columns"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(370, 0)
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.1
-
-[node name="Content" type="VBoxContainer" parent="Screen/Content/Page/Columns/EvidencePane"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="EvidenceHeading" type="Label" parent="Screen/Content/Page/Columns/EvidencePane/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 1
-text = "线索"
-
-[node name="EvidenceSearch" type="LineEdit" parent="Screen/Content/Page/Columns/EvidencePane/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 48)
-placeholder_text = "搜索已收录线索"
-
-[node name="EvidenceCatalog" type="Tree" parent="Screen/Content/Page/Columns/EvidencePane/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-hide_root = true
-
-[node name="EvidenceRule" type="HSeparator" parent="Screen/Content/Page/Columns/EvidencePane/Content"]
-layout_mode = 2
-
-[node name="EvidenceTitle" type="Label" parent="Screen/Content/Page/Columns/EvidencePane/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 1
-text = "线索详情"
-autowrap_mode = 3
-
-[node name="EvidenceDescription" type="RichTextLabel" parent="Screen/Content/Page/Columns/EvidencePane/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="AddEvidence" type="Button" parent="Screen/Content/Page/Columns/EvidencePane/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 54)
-text = "填入当前空格"
-
-[node name="SuspicionPane" type="PanelContainer" parent="Screen/Content/Page/Columns"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(280, 0)
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.84
-
-[node name="Content" type="VBoxContainer" parent="Screen/Content/Page/Columns/SuspicionPane"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="SuspicionHeading" type="Label" parent="Screen/Content/Page/Columns/SuspicionPane/Content"]
+[node name="SuspicionHeading" type="Label" parent="Screen/Content/SuspicionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 1
 text = "疑点"
 
-[node name="ScopeButton" type="Button" parent="Screen/Content/Page/Columns/SuspicionPane/Content"]
+[node name="ScopeButton" type="Button" parent="Screen/Content/SuspicionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
 text = "查看全部疑点"
 toggle_mode = true
 
-[node name="SuspicionTree" type="Tree" parent="Screen/Content/Page/Columns/SuspicionPane/Content"]
+[node name="SuspicionTree" type="Tree" parent="Screen/Content/SuspicionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 hide_root = true
 
-[node name="QuestionPane" type="PanelContainer" parent="Screen/Content/Page/Columns"]
+[node name="EvidencePane" type="PanelContainer" parent="Screen/Content"]
+unique_name_in_owner = true
+offset_left = 242.0
+offset_top = 509.0
+offset_right = 644.0
+offset_bottom = 857.0
+
+[node name="Content" type="VBoxContainer" parent="Screen/Content/EvidencePane"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EvidenceHeading" type="Label" parent="Screen/Content/EvidencePane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(450, 0)
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 2.1
+size_flags_horizontal = 1
+text = "线索"
 
-[node name="Content" type="VBoxContainer" parent="Screen/Content/Page/Columns/QuestionPane"]
+[node name="EvidenceCatalog" type="Tree" parent="Screen/Content/EvidencePane/Content"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_vertical = 3
+hide_root = true
 
-[node name="QuestionHeading" type="Label" parent="Screen/Content/Page/Columns/QuestionPane/Content"]
+[node name="EvidenceRule" type="HSeparator" parent="Screen/Content/EvidencePane/Content"]
+layout_mode = 2
+
+[node name="EvidenceTitle" type="Label" parent="Screen/Content/EvidencePane/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="EvidenceDescription" type="RichTextLabel" parent="Screen/Content/EvidencePane/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="AddEvidence" type="Button" parent="Screen/Content/EvidencePane/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+text = "填入当前空格"
+
+[node name="EvidenceSearch" type="LineEdit" parent="Screen/Content"]
+unique_name_in_owner = true
+placeholder_text = "线索名称或内容"
+clear_button_enabled = true
+
+[node name="QuestionPane" type="PanelContainer" parent="Screen/Content"]
+unique_name_in_owner = true
+offset_left = 719.0
+offset_top = 209.0
+offset_right = 1695.0
+offset_bottom = 939.0
+
+[node name="Content" type="VBoxContainer" parent="Screen/Content/QuestionPane"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="QuestionHeading" type="Label" parent="Screen/Content/QuestionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 1
 text = "当前问题"
 
-[node name="DetailTitle" type="Label" parent="Screen/Content/Page/Columns/QuestionPane/Content"]
+[node name="DetailTitle" type="Label" parent="Screen/Content/QuestionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 1
 text = "暂无问题"
 autowrap_mode = 3
 
-[node name="QuestionRule" type="HSeparator" parent="Screen/Content/Page/Columns/QuestionPane/Content"]
+[node name="CaseTitle" type="Label" parent="Screen/Content/QuestionPane/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="Screen/Content/QuestionPane/Content"]
+unique_name_in_owner = true
 layout_mode = 2
 
-[node name="DetailBody" type="RichTextLabel" parent="Screen/Content/Page/Columns/QuestionPane/Content"]
+
+[node name="DetailBody" type="RichTextLabel" parent="Screen/Content/QuestionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 bbcode_enabled = true
 meta_underlined = false
 
-[node name="ReasoningHint" type="Label" parent="Screen/Content/Page/Columns/QuestionPane/Content"]
+[node name="ReasoningHint" type="Label" parent="Screen/Content/QuestionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 1
 text = ""
 autowrap_mode = 3
 
-[node name="Progress" type="Label" parent="Screen/Content/Page/Columns/QuestionPane/Content"]
+[node name="EvidenceSlots" type="HBoxContainer" parent="Screen/Content/QuestionPane/Content"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 1
-text = ""
+theme_override_constants/separation = 16
 
-[node name="Actions" type="HBoxContainer" parent="Screen/Content/Page/Columns/QuestionPane/Content"]
+[node name="Progress" type="Label" parent="Screen/Content/QuestionPane/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Screen/Content/QuestionPane/Content"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="RemoveEvidence" type="Button" parent="Screen/Content/Page/Columns/QuestionPane/Content/Actions"]
+[node name="RemoveEvidence" type="Button" parent="Screen/Content/QuestionPane/Content/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(0, 50)
 text = "清空当前空格"
 size_flags_horizontal = 3
 
-[node name="ReasonButton" type="Button" parent="Screen/Content/Page/Columns/QuestionPane/Content/Actions"]
+[node name="ReasonButton" type="Button" parent="Screen/Content/QuestionPane/Content/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 54)
+custom_minimum_size = Vector2(0, 50)
 text = "确认推理"
 size_flags_horizontal = 3

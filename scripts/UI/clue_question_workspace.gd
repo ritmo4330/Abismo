@@ -11,12 +11,9 @@ var _clue := ""
 
 func build(owner_panel: Node) -> void:
 	host = owner_panel
-	var left: VBoxContainer = host.catalog_tree.get_parent()
 	var right: VBoxContainer = host.detail_title.get_parent()
-	var title := STYLE.label("线索", 30, true)
-	left.add_child(title)
-	left.move_child(title, 0)
-	host.detail_title.add_theme_font_size_override("font_size", 30)
+	host.detail_title.add_theme_font_override("font", STYLE.display_font(800))
+	host.detail_title.add_theme_font_size_override("font_size", 38)
 	host.detail_body.add_theme_font_size_override("normal_font_size", 28)
 	# One manual, two explicit pages: this page is only the clue catalogue and
 	# its detail. Do not repeat the complete reasoning workspace alongside it.
@@ -32,7 +29,7 @@ func build(owner_panel: Node) -> void:
 	enter_button = STYLE.button("查看本轮推理", _enter_reasoning, 27)
 	enter_button.name = "EnterReasoning"
 	enter_button.custom_minimum_size.y = 56
-	STYLE.style_ribbon(enter_button)
+	preload("res://scripts/UI/board_skin.gd").action(enter_button)
 	right.add_child(enter_button)
 
 func refresh() -> void:

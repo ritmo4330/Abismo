@@ -54,7 +54,13 @@ func run() -> void:
 	await process_frame
 	var reader: CanvasLayer = archive._cards
 	check(reader.visible and reader.cards.size() == 5, "Normal handbook entry opens card reading")
+	check(reader.surface.texture.resource_path == "res://assets/UI/board_v2/clues.png", "The clue index uses the supplied print")
 	var first: String = reader.selected_id
+	var normal: Vector2 = reader.reading_area.size
+	reader._zoom.pressed.emit()
+	check(reader.reading_area.size.x > normal.x and reader._zoom.text == "↙", "Enlarged card retains a return arrow")
+	reader._zoom.pressed.emit()
+	check(reader.reading_area.size == normal and reader.selected_id == first, "Collapsing restores the same card")
 	reader.next_button.pressed.emit()
 	check(reader.selected_id != first, "Next button turns a card")
 	reader.previous_button.pressed.emit()

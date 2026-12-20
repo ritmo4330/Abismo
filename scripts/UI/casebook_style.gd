@@ -1,9 +1,10 @@
 extends RefCounted
 
-const FONT = preload("res://assets/art/casebook/LXGWWenKaiGB-Regular.ttf")
-const HANDWRITTEN_FALLBACK = preload("res://assets/art/casebook/LXGWWenKai-Regular.ttf")
+const FONT = preload("res://assets/UI/board_v2/ChillHuoSong_F_Regular.otf")
+const BOLD = preload("res://assets/UI/board_v2/ChillHuoSong_F_Bold.otf")
+const CONDENSED = preload("res://assets/UI/board_v2/Aidian.ttf")
 const FALLBACK_FONT = preload("res://assets/art/casebook/NotoSerifSC-Variable.ttf")
-const TITLE_FONT = FONT
+const TITLE_FONT = preload("res://assets/UI/board_v2/USMCCyuanjiantecu.otf")
 const MATERIAL = preload("res://scripts/UI/casebook_material.gd")
 const NOTEBOOK = preload("res://scripts/UI/notebook_paper.gd")
 const FOLIO = preload("res://scripts/UI/folio_theme.gd")
@@ -17,12 +18,12 @@ const ART_ROOT := "res://assets/art/casebook/"
 static var _reading_font: FontVariation
 static var _display_fonts: Dictionary = {}
 
-# Bundle the handwritten face so every machine renders the same live text.
+# Keep CJK and symbol fallbacks local to the package.
 static func reading_font() -> FontVariation:
 	if _reading_font == null:
 		_reading_font = FontVariation.new()
 		_reading_font.base_font = FONT
-		_reading_font.fallbacks = [HANDWRITTEN_FALLBACK, FALLBACK_FONT]
+		_reading_font.fallbacks = [FALLBACK_FONT]
 		_reading_font.variation_embolden = 0.0
 	return _reading_font
 
@@ -149,10 +150,8 @@ static func display_font(weight: float = 650.0) -> FontVariation:
 	if _display_fonts.has(weight):
 		return _display_fonts[weight]
 	var font := FontVariation.new()
-	font.base_font = TITLE_FONT
-	font.fallbacks = [HANDWRITTEN_FALLBACK, FALLBACK_FONT]
-	# The reference uses fine pen strokes. Preserve the real outline instead
-	# of turning it into a bold face through synthetic emboldening.
+	font.base_font = TITLE_FONT if weight >= 750 else BOLD
+	font.fallbacks = [FONT, FALLBACK_FONT]
 	font.variation_embolden = 0.0
 	_display_fonts[weight] = font
 	return font

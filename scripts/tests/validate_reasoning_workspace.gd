@@ -57,7 +57,15 @@ func run() -> void:
 	manual._open_archive_panel()
 	await frames()
 	check(workspace.catalog.is_visible_in_tree() and manual.suspicion_tree.is_visible_in_tree(), "The evidence catalogue and doubt list are visible together")
-	check(workspace.catalog.get_global_rect().end.x < manual.suspicion_tree.get_global_rect().position.x and manual.suspicion_tree.get_global_rect().end.x < manual.detail_body.get_global_rect().position.x, "Evidence, doubts and the question occupy separate columns")
+	var doubts: Rect2 = manual.suspicion_tree.get_global_rect()
+	var evidence: Rect2 = workspace.catalog.get_global_rect()
+	var question: Rect2 = manual.detail_body.get_global_rect()
+	check(doubts.end.y < evidence.position.y and maxf(doubts.end.x, evidence.end.x) < question.position.x, "The two lists share the left page without overlapping the question")
+	check(manual.panel_frame.texture.resource_path == "res://assets/UI/board_v2/reasoning.png", "The reasoning page uses the supplied print")
+	await click(workspace._slots.get_child(1))
+	check(manual._cards.visible and workspace.active_slot == 1, "A printed evidence slot opens the matching card picker")
+	await click(manual._cards.close_button)
+	check(not manual._cards.visible and manual._get_slot_ids(id)[1].is_empty(), "Closing the card picker cancels without filling")
 	check(manual.panel_frame.get_global_rect().is_equal_approx(root.get_visible_rect()), "Reasoning fills the viewport")
 	check(manual._get_sorted_discovered_suspicion_ids().size() == 2, "Current list shows the two discovered questions for this phase")
 	workspace.search.text = "__no_matching_evidence__"
@@ -199,6 +207,8 @@ func click_text(body: RichTextLabel, text: String) -> void:
 	var font_size := body.get_theme_font_size("normal_font_size")
 	var x := font.get_string_size(parsed.substr(start, character - start), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var y := body.get_line_offset(line) + body.get_line_height(line) * 0.5
+	if body.vertical_alignment == VERTICAL_ALIGNMENT_CENTER:
+		y += maxf(0, body.size.y - body.get_content_height()) * 0.5
 	await click_at(body.get_global_transform() * Vector2(x, y))
 
 func click_at(position: Vector2) -> void:

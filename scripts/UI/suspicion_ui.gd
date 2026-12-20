@@ -5,12 +5,12 @@ const ResolutionResult = preload("res://scripts/data/resolution_result.gd")
 const Cases = preload("res://scripts/UI/casebook_cases.gd")
 const Workspace = preload("res://scripts/UI/reasoning_workspace.gd")
 
-const MIN_SCREEN_SIZE := Vector2(1440, 810)
+const Board = preload("res://scripts/UI/board_skin.gd")
 const PANEL_ID: String = "suspicion_panel"
 const PANEL_PAUSE_TOKEN: String = "suspicion_panel"
 const MIN_SLOT_COUNT: int = 1
 
-@onready var panel_frame: MarginContainer = %Content
+@onready var panel_frame: TextureRect = %Content
 @onready var close_button: Button = %CloseButton
 @onready var suspicion_tree: Tree = %SuspicionTree
 @onready var scope_button: Button = %ScopeButton
@@ -68,16 +68,8 @@ func _ready() -> void:
 			_select_suspicion_in_tree(id)
 		_cards.hide()
 	)
-	var clues := Button.new()
-	clues.text = "线索卡片"
-	clues.pressed.connect(func() -> void: _cards.open(0, _workspace.selected_clue, false, true))
-	%CloseButton.get_parent().add_child(clues)
-	%CloseButton.get_parent().move_child(clues, %CloseButton.get_index())
-	var doubts := Button.new()
-	doubts.text = "疑点卡片"
-	doubts.pressed.connect(func() -> void: _cards.open(1, "suspicion/" + _selected_suspicion_id, false))
-	%CloseButton.get_parent().add_child(doubts)
-	%CloseButton.get_parent().move_child(doubts, %CloseButton.get_index())
+	Board.ribbon(panel_frame, "线索", false, _browse_evidence)
+	Board.ribbon(panel_frame, "疑点", true, _browse_doubts)
 	_render_empty_state("暂无可显示的疑点。")
 
 func _on_evidence_updated(_id: String) -> void:
@@ -286,9 +278,7 @@ func _on_viewport_size_changed() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
-	var scale_ratio := minf(1.0, minf(viewport_size.x / MIN_SCREEN_SIZE.x, viewport_size.y / MIN_SCREEN_SIZE.y))
-	panel_frame.scale = Vector2.ONE * scale_ratio
-	panel_frame.size = viewport_size / scale_ratio
+	Board.fit(panel_frame, viewport_size)
 
 
 func _open_archive_panel() -> bool:
@@ -706,9 +696,18 @@ func _show_manual_locked_notice() -> void:
 	ToastManager.show_notice("进入书房后才能打开推理界面。", "warning", 1.8)
 
 
+func _browse_evidence() -> void:
+	_cards.open(0, _workspace.selected_clue, false, _can_fill_question(_selected_suspicion_id))
+
+
+func _browse_doubts() -> void:
+	_cards.open(1, "suspicion/" + _selected_suspicion_id, false)
+
+
 func _use_card_evidence(clue_id: String) -> void:
 	if not _can_fill_question(_selected_suspicion_id) or not DataManager.has_clue(clue_id):
 		return
+	_workspace.search.clear()
 	_workspace.selected_clue = clue_id
 	_workspace.refresh()
 	_workspace._add_evidence()

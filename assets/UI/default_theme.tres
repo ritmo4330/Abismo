@@ -1,6 +1,6 @@
 [gd_resource type="Theme" format=3 uid="uid://d0gg4nn1gnmsa"]
 
-[ext_resource type="FontFile" uid="uid://d2atopy414xfo" path="res://assets/UI/Nightgazer16.ttf" id="1"]
+[ext_resource type="FontFile" uid="uid://b8cyi70ju05fx" path="res://assets/UI/board_v2/ChillHuoSong_F_Regular.otf" id="1"]
 
 [resource]
 default_font = ExtResource("1")

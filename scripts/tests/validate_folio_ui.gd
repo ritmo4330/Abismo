@@ -10,7 +10,7 @@ func run() -> void:
 	var menu: Control = load("res://scenes/UI/main_menu.tscn").instantiate()
 	root.add_child(menu)
 	var cover: TextureRect = menu.get_node("BackGround")
-	check(cover.texture.resource_path == "res://assets/UI/开始界面.png" and cover.self_modulate == Color.WHITE, "Original cover artwork and colors are preserved")
+	check(cover.texture.resource_path == "res://assets/UI/board_v2/cover.png" and cover.self_modulate == Color.WHITE, "Second-edition cover artwork and colors are preserved")
 	check(menu.get_node_or_null("FolioMenuPaper") == null, "Cover retains the original layout without the added sidebar")
 	for resolution: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.size = resolution
@@ -20,6 +20,10 @@ func run() -> void:
 		for key: String in ["StartButton", "LoadButton", "SettingsButton", "QuitButton"]:
 			var button: Button = menu.get_node(key)
 			check(root.get_visible_rect().encloses(button.get_global_rect()), "Main-menu action stays on screen: " + key)
+			var centers := {"StartButton": Vector2(230, 210), "LoadButton": Vector2(252, 534), "SettingsButton": Vector2(108, 61), "QuitButton": Vector2(240, 868)}
+			var center: Vector2 = centers[key] * Vector2(resolution) / Vector2(1920, 1080)
+			check(button._has_point(center - button.position), "Printed label is clickable: " + key)
+			if key != "SettingsButton": check(not button._has_point(Vector2(2, 2)), "Outside corner is inactive: " + key)
 		await check_cover_feedback(menu, resolution)
 	var settings: Button = menu.get_node("SettingsButton")
 	await click(settings)
@@ -139,15 +143,15 @@ func check_cover_feedback(menu: Control, resolution: Vector2i) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var held := root.get_texture().get_image()
-	var sample := Vector2i(Vector2(400.0 / 1560, 550.0 / 900) * Vector2(resolution))
+	var sample := Vector2i(Vector2(45.0 / 1920, 61.0 / 1080) * Vector2(resolution))
 	var delta := held.get_pixelv(sample) - hover.get_pixelv(sample)
 	check(absf(delta.r) + absf(delta.g) + absf(delta.b) > 0.08, "Holding the original tag visibly depresses it at " + str(resolution))
-	check(held.get_pixel(30, 30).is_equal_approx(hover.get_pixel(30, 30)), "Press feedback leaves the rest of the original cover unchanged")
+	check(held.get_pixel(450, 30).is_equal_approx(hover.get_pixel(450, 30)), "Press feedback leaves the rest of the original cover unchanged")
 	check(menu.get_node_or_null("MenuSheet") == null, "Press feedback appears before the button action")
 	if "--capture" in OS.get_cmdline_user_args() and resolution.x == 1920:
 		held.save_png("res://tmp/ui-v2/cover-pressed.png")
 	# Drag off the tag and release: no activation and no stuck pressed state.
-	motion.position = Vector2(20, 20)
+	motion.position = Vector2(600, 240)
 	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 	root.push_input(motion, true)
 	press = press.duplicate()

@@ -35,15 +35,15 @@ scene = ExtResource("5")
 script = ExtResource("2")
 scene = ExtResource("6")
 overrides = {
-"bold_font": "\"res://assets/UI/Nightgazer16B.ttf\"",
-"bold_italics_font": "res://assets/UI/ShanHaiJiangNanLi45W-2.ttf",
+"bold_font": "\"res://assets/UI/board_v2/ChillHuoSong_F_Bold.otf\"",
+"bold_italics_font": "res://assets/UI/board_v2/ChillHuoSong_F_Regular.otf",
 "box_color_custom": "Color(0, 0, 0, 0)",
 "box_color_use_global": "false",
 "box_size": "Vector2(1280, 700)",
-"italics_font": "res://assets/UI/ShanHaiJiangNanLi45W-2.ttf",
+"italics_font": "res://assets/UI/board_v2/ChillHuoSong_F_Regular.otf",
 "name_label_box_offset": "Vector2(0, -20)",
 "next_indicator_enabled": "false",
-"normal_font": "\"res://assets/UI/Nightgazer16.ttf\"",
+"normal_font": "\"res://assets/UI/board_v2/ChillHuoSong_F_Regular.otf\"",
 "paragraph_separation": "36.0",
 "text_alignment": "1",
 "text_content_width": "1280.0",

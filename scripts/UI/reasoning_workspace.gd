@@ -4,9 +4,10 @@ const STYLE = preload("res://scripts/UI/casebook_style.gd")
 const Cases = preload("res://scripts/UI/casebook_cases.gd")
 const BodySearchSummary = preload("res://scripts/data/body_search_summary.gd")
 const SourceText = preload("res://scripts/flow/services/source_text.gd")
-const ACCENT := STYLE.RED
-const CARD := STYLE.PAPER
-const STROKE := STYLE.RULE
+const Board = preload("res://scripts/UI/board_skin.gd")
+var _bounds := {}
+var _slots: HBoxContainer
+var _prompt_font := FontVariation.new()
 
 const NOVEL := {
  "1_suspicion_crime_info": ["【1】这一段的环境描写交代了案件发生的地点特征，但是【2】中的角色对话细节却不像是发生在这样的环境中", ["1_puzzle_maid_scene", "1_puzzle_first_discussion"]],
@@ -55,6 +56,7 @@ func build(owner_screen: Node) -> void:
 	add_button = host.get_node("%AddEvidence")
 	remove_button = host.get_node("%RemoveEvidence")
 	progress = host.get_node("%Progress")
+	_slots = host.get_node("%EvidenceSlots")
 	_apply_style()
 	_build_expand_controls()
 	search.text_changed.connect(func(_text: String) -> void: refresh())
@@ -69,18 +71,29 @@ func _build_expand_controls() -> void:
 	for pane_name: String in PANES:
 		var heading: Label = host.get_node("%" + PANES[pane_name])
 		var column := heading.get_parent()
+		var pane: Control = host.get_node("%" + pane_name)
+		_bounds[pane_name] = Rect2(pane.position, pane.size)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		column.add_child(row)
 		column.move_child(row, 0)
-		heading.reparent(row)
+		if pane_name == "QuestionPane":
+			heading.hide()
+			heading = host.detail_title
+		heading.reparent(row, false)
+		if pane_name == "SuspicionPane":
+			host.scope_button.reparent(row, false)
 		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var arrow := STYLE.button("↗", _toggle_pane.bind(pane_name), 30)
 		arrow.name = "Expand" + pane_name
 		arrow.custom_minimum_size = Vector2(60, 44)
-		arrow.tooltip_text = "单独查看" + heading.text
-		arrow.accessibility_name = "展开" + heading.text
+		arrow.tooltip_text = "单独查看" + host.get_node("%" + PANES[pane_name]).text
+		arrow.accessibility_name = arrow.tooltip_text
 		row.add_child(arrow)
+		if pane_name == "QuestionPane":
+			var gap := Control.new()
+			gap.custom_minimum_size.x = 54
+			row.add_child(gap)
 		expand_buttons[pane_name] = arrow
 
 
@@ -93,13 +106,26 @@ func _toggle_pane(pane_name: String) -> void:
 		_scale_pane_text(name, pane, expanded)
 		var arrow: Button = expand_buttons[name]
 		arrow.text = "↙" if expanded else "↗"
-		arrow.add_theme_stylebox_override("normal", STYLE.notebook("action", 8) if expanded else STYLE.surface(Color.TRANSPARENT, 8))
 		var title: String = host.get_node("%" + PANES[name]).text
-		arrow.tooltip_text = "收回，恢复三栏" if expanded else "单独查看" + title
-		arrow.accessibility_name = "收回，恢复三栏" if expanded else "展开" + title
-	var paper: Panel = host.get_node("%Screen/HandwrittenNotebook")
-	paper.get_theme_stylebox("panel").set("seam_ratio", 0.022 if not _focused_pane.is_empty() else 0.27)
-	paper.queue_redraw()
+		arrow.tooltip_text = "收回" if expanded else "单独查看" + title
+		arrow.accessibility_name = arrow.tooltip_text
+		var rect: Rect2 = _bounds[name]
+		if expanded:
+			pane.add_theme_stylebox_override("panel", Board.zoom_sheet(Board.REASONING))
+			rect = Rect2(52, 66, 1816, 948)
+		else:
+			pane.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		pane.position = rect.position
+		pane.size = rect.size
+	for child: Node in host.panel_frame.get_children():
+		if child is Button:
+			child.visible = _focused_pane.is_empty()
+	_show_preview(_focused_pane == "EvidencePane")
+	if pane_name == "QuestionPane" and not _question.is_empty():
+		_render_slots(host._get_slot_ids(_question), host._can_fill_question(_question))
+	search.visible = _focused_pane in ["", "EvidencePane"]
+	var field := Rect2(1090, 109, 620, 58) if _focused_pane == "EvidencePane" else Board.SEARCH
+	Board.place(host.panel_frame, search, field)
 
 
 func _scale_pane_text(name: String, pane: Control, expanded: bool) -> void:
@@ -122,6 +148,7 @@ func _scale_pane_text(name: String, pane: Control, expanded: bool) -> void:
 				values.append({"node": node, "key": key, "value": node.get_theme_constant(key), "override": node.has_theme_constant_override(key), "constant": true})
 		_pane_typography[name] = values
 	for entry: Dictionary in _pane_typography[name]:
+		if not is_instance_valid(entry.node): continue
 		var node: Control = entry.node
 		var value := int(round(float(entry.value) * (1.3 if expanded else 1.0)))
 		if entry.constant:
@@ -132,51 +159,47 @@ func _scale_pane_text(name: String, pane: Control, expanded: bool) -> void:
 			else: node.remove_theme_font_size_override(entry.key)
 
 
+func _show_preview(expanded: bool) -> void:
+	preview_body.visible = expanded
+	preview_title.visible = expanded
+	preview_title.get_parent().get_node("EvidenceRule").visible = expanded
+
+
 func _apply_style() -> void:
-	var theme := STYLE.theme()
-	var highlight := STYLE.surface(Color(0.94, 0.75, 0.35, 0.20), 7)
-	for state: String in ["selected", "selected_focus"]:
-		theme.set_stylebox(state, "Tree", highlight)
-	theme.set_color("font_selected_color", "Tree", ACCENT)
-	theme.set_constant("v_separation", "Tree", 15)
-	theme.set_font_size("font_size", "Tree", 24)
-	theme.set_constant("line_separation", "RichTextLabel", 12)
-	theme.set_stylebox("normal", "Button", STYLE.surface(Color.TRANSPARENT, 12))
-	theme.set_stylebox("hover", "Button", highlight)
-	theme.set_stylebox("pressed", "Button", highlight)
-	host.get_node("%Screen").theme = theme
-	var paper := Panel.new()
-	paper.name = "HandwrittenNotebook"
-	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	paper.add_theme_stylebox_override("panel", STYLE.notebook("book", 0))
-	host.get_node("%Screen").add_child(paper)
-	host.get_node("%Screen").move_child(paper, 1)
-	for name: String in ["EvidencePane", "SuspicionPane", "QuestionPane"]:
-		host.get_node("%" + name).add_theme_stylebox_override("panel", STYLE.notebook("writing", 20))
-	for name: String in ["ScreenTitle", "EvidenceHeading", "SuspicionHeading", "QuestionHeading", "DetailTitle", "EvidenceTitle"]:
-		var heading: Label = host.get_node("%" + name)
-		heading.add_theme_font_override("font", STYLE.display_font(700))
-		heading.add_theme_font_size_override("font_size", 40 if name == "ScreenTitle" else (34 if name == "DetailTitle" else 27))
-		if name != "DetailTitle" and name != "EvidenceTitle":
-			heading.add_theme_color_override("font_color", ACCENT)
-	host.get_node("%CaseTitle").add_theme_color_override("font_color", STYLE.MUTED)
-	host.get_node("%ReasoningHint").add_theme_color_override("font_color", STYLE.RED)
+	_show_preview(false)
+	var frame: TextureRect = host.panel_frame
+	frame.texture = Board.REASONING
+	frame.theme = Board.theme()
+	Board.place(frame, search, Board.SEARCH)
+	Board.close_target(frame, host.close_button, "返回调查")
+	host.close_button.move_to_front()
+	for name: String in PANES:
+		host.get_node("%" + name).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	for name: String in ["EvidenceHeading", "SuspicionHeading", "DetailTitle", "EvidenceTitle", "CaseTitle", "Status"]:
+		var label: Label = host.get_node("%" + name)
+		label.add_theme_font_override("font", STYLE.display_font(800 if name == "DetailTitle" else 650))
+		label.add_theme_font_size_override("font_size", 40 if name == "DetailTitle" else 26)
+	host.get_node("%Status").add_theme_color_override("font_color", Board.RED)
+	host.get_node("%ReasoningHint").add_theme_color_override("font_color", Board.RED)
+	catalog.add_theme_font_size_override("font_size", 23)
+	catalog.add_theme_constant_override("v_separation", 4)
 	preview_body.add_theme_font_size_override("normal_font_size", 23)
-	host.detail_body.add_theme_font_size_override("normal_font_size", 30)
-	for button: Button in [add_button, host.reason_button]:
-		button.add_theme_stylebox_override("normal", STYLE.notebook("action", 12))
-		button.add_theme_stylebox_override("hover", STYLE.notebook("active_tab", 12))
-		button.add_theme_stylebox_override("pressed", highlight)
-		for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-			button.add_theme_color_override(color_name, ACCENT)
+	preview_body.add_theme_constant_override("line_separation", 3)
+	_prompt_font.base_font = STYLE.CONDENSED
+	_prompt_font.fallbacks = [STYLE.FONT, STYLE.FALLBACK_FONT]
+	host.detail_body.add_theme_font_size_override("normal_font_size", 28)
+	host.detail_body.add_theme_font_size_override("bold_font_size", 28)
+	host.detail_body.add_theme_font_override("italics_font", _prompt_font)
+	host.detail_body.add_theme_font_size_override("italics_font_size", 42)
+	host.detail_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Board.action(add_button)
+	Board.action(host.reason_button)
 
 
 func refresh() -> void:
 	if _refreshing:
 		return
 	_refreshing = true
-	host.get_node("%CaseTitle").text = Cases.reasoning_title()
 	var question_changed := _question != String(host._selected_suspicion_id)
 	_question = String(host._selected_suspicion_id)
 	var slots: Array[String] = host._get_slot_ids(_question)
@@ -199,19 +222,27 @@ func _render_question(slots: Array[String]) -> void:
 		if not id.is_empty():
 			found += 1
 
-	host.detail_title.text = definition.title if definition != null else "暂无问题"
+	host.detail_title.text = "【%s】" % definition.title if definition != null else "暂无问题"
+	var chapter: Label = host.get_node("%CaseTitle")
+	var status: Label = host.get_node("%Status")
+	chapter.visible = definition != null
+	status.visible = definition != null
+	if definition != null:
+		chapter.text = "章节：第%s章　　%s" % [definition.chapter_id, " · ".join(definition.category_path)]
+		status.text = "状态：" + ("已解决" if resolved else ("未解决" if editable else "仅供回顾"))
 	if definition == null:
 		host.detail_body.text = ""
 		progress.text = "调查后收录的疑点会出现在这里。"
 	elif resolved:
-		progress.text = "已解决"
+		progress.text = ""
 	elif editable:
-		progress.text = "已填 %d / %d   ·   点击题面中的空格选择填入位置" % [found, slots.size()]
+		progress.text = "已填 %d / %d　·　点击线索位选择卡片" % [found, slots.size()]
 	else:
 		progress.text = "其他轮次的疑点，可在此回看。"
 
 	if definition != null:
-		var text := _escape_bbcode(definition.description)
+		var prompt := _escape_bbcode(definition.description).replace("并且", "[color=#862e20]并且[/color]")
+		var text := "[center][i][u]" + prompt + "[/u][/i][/center]"
 		var template := ""
 		if NOVEL.has(_question):
 			template = NOVEL[_question][0]
@@ -230,6 +261,43 @@ func _render_question(slots: Array[String]) -> void:
 		host.detail_body.text = text
 
 	_update_actions(slots)
+	_render_slots(slots, editable)
+
+
+func _render_slots(slots: Array[String], editable: bool) -> void:
+	_slots.visible = editable
+	if not editable: return
+	while _slots.get_child_count() > slots.size():
+		var last := _slots.get_child(-1)
+		_slots.remove_child(last)
+		last.queue_free()
+	for index: int in slots.size():
+		if index >= _slots.get_child_count():
+			var slot := STYLE.button("", _pick_card.bind(index), 34)
+			slot.add_theme_font_override("font", _prompt_font)
+			slot.custom_minimum_size.y = 62
+			slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			slot.clip_text = true
+			slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			_slots.add_child(slot)
+		var button: Button = _slots.get_child(index)
+		var fixed: bool = host._is_novel_evidence_fixed(_question, slots[index])
+		var title: String = "点击选择" if slots[index].is_empty() else host._get_clue_title(slots[index])
+		button.disabled = fixed
+		var prefix := "线索位%d：" % (index + 1) if slots[index].is_empty() else "%d · " % (index + 1)
+		button.text = ("已确认 · " if fixed else prefix) + title
+		var slot_size := 34 if slots[index].is_empty() else 29
+		button.add_theme_font_size_override("font_size", roundi(slot_size * 1.3) if _focused_pane == "QuestionPane" else slot_size)
+		button.tooltip_text = button.text
+		var line := STYLE.surface(Board.HOVER if active_slot == index else Color.TRANSPARENT, 4)
+		line.border_width_bottom = 3 if active_slot == index else 1
+		line.border_color = Board.RED if active_slot == index else Board.INK
+		button.add_theme_stylebox_override("normal", line)
+
+
+func _pick_card(index: int) -> void:
+	select_slot(index)
+	host._browse_evidence()
 
 
 func _render_blanks(template: String, slots: Array[String], editable: bool) -> String:
@@ -242,7 +310,7 @@ func _render_blanks(template: String, slots: Array[String], editable: bool) -> S
 			continue
 		text += _escape_bbcode(template.substr(cursor, position - cursor))
 		var fixed: bool = host._is_novel_evidence_fixed(_question, slots[i])
-		var label := "【%d  待填】" % (i + 1) if slots[i].is_empty() else "【%s%s】" % ["✓ " if fixed else "", host._get_clue_title(slots[i])]
+		var label := "【%d\u2060待\u2060填】" % (i + 1) if slots[i].is_empty() else "【%s%s】" % ["✓ " if fixed else "", host._get_clue_title(slots[i])]
 		if editable and not fixed:
 			var accent := "#aa5145" if i == active_slot else "#293541"
 			var background := "#f1dfb0" if i == active_slot else "#e9e5d9"
@@ -283,7 +351,6 @@ func _select_next_blank(slots: Array[String]) -> void:
 func _rebuild_evidence() -> void:
 	catalog.clear()
 	var root := catalog.create_item()
-	var groups: Dictionary[String, TreeItem] = {}
 	var selected_item: TreeItem
 	var first_item: TreeItem
 	var query := search.text.strip_edges().to_lower()
@@ -298,15 +365,9 @@ func _rebuild_evidence() -> void:
 			searchable += " " + BodySearchSummary.render(DataManager)
 		if not query.is_empty() and not searchable.to_lower().contains(query):
 			continue
-		var group_name := "结论" if definition.is_conclusion else "已收录线索"
-		if not groups.has(group_name):
-			var group := catalog.create_item(root)
-			group.set_text(0, group_name)
-			group.set_selectable(0, false)
-			groups[group_name] = group
-		var item := catalog.create_item(groups[group_name])
-		item.set_text(0, definition.title)
-		item.set_tooltip_text(0, definition.title)
+		var item := catalog.create_item(root)
+		item.set_text(0, ("〔结论〕" if definition.is_conclusion else "") + definition.title)
+		item.set_tooltip_text(0, definition.title + "\n" + definition.description.left(90))
 		item.set_metadata(0, id)
 		if first_item == null:
 			first_item = item

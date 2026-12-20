@@ -20,18 +20,19 @@ var content: VBoxContainer
 var list: VBoxContainer
 var card_title: Label
 var counter: Label
-var surface: MarginContainer
+const Board = preload("res://scripts/UI/board_skin.gd")
+var surface: TextureRect
 var _built := false
 var _allow_reasoning := true
 var _allow_evidence := false
 var _clue_ids: PackedStringArray = []
 var category_tabs: Array[Button] = []
-var sidebar: VBoxContainer
 var index_title: Label
 var index_counter: Label
-var book: Panel
-var _book_style: StyleBox
 var reading_area: Control
+var _zoom: Button
+var _sheet: Panel
+const PAGE := Rect2(715, 207, 981, 660)
 var _reading_labels: Array[Control] = []
 var _heading_stack: VBoxContainer
 var _source_label: Label
@@ -55,116 +56,113 @@ func build() -> void:
 	if _built:
 		return
 	_built = true
-	book = Panel.new()
-	book.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	book.name = "HandwrittenNotebook"
-	book.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_book_style = Style.notebook("book", 0)
-	book.add_theme_stylebox_override("panel", _book_style)
-	add_child(book)
-	surface = MarginContainer.new()
-	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	surface.theme = Style.theme()
-	for edge: String in ["left", "right", "top", "bottom"]:
-		surface.add_theme_constant_override("margin_" + edge, 46 if edge in ["left", "right"] else 30)
+	var shade := ColorRect.new()
+	shade.color = Board.DARK
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+	surface = TextureRect.new()
+	surface.texture = Board.CLUES
+	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	surface.theme = Board.theme()
 	add_child(surface)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 18)
-	surface.add_child(column)
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 18)
-	column.add_child(header)
-	var title_paper := PanelContainer.new()
-	title_paper.add_theme_stylebox_override("panel", Style.notebook("heading", 4))
-	header.add_child(title_paper)
-	var title := Style.label("线索与疑点", 48, true)
-	title_paper.add_child(title)
-	var title_space := Control.new()
-	title_space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title_space)
+	close_button = Button.new()
+	close_button.pressed.connect(close)
+	Board.close_target(surface, close_button, "返回")
+	var tabs := HBoxContainer.new()
+	Board.place(surface, tabs, Rect2(242, 209, 402, 54))
 	kind = OptionButton.new()
 	for label: String in ["线索", "疑点", "人物"]:
 		kind.add_item(label)
 		var tab_index := category_tabs.size()
-		var tab := Style.button(label, func() -> void: kind.select(tab_index); search.clear(); _refresh(), 28)
+		var tab := Style.button(label, _switch_kind.bind(tab_index), 28)
+		tab.add_theme_font_override("font", Style.display_font())
 		tab.toggle_mode = true
-		tab.add_theme_color_override("font_pressed_color", Style.FOLIO.CREAM)
-		tab.add_theme_color_override("font_hover_color", Style.FOLIO.CREAM)
-		tab.custom_minimum_size = Vector2(112, 62)
-		tab.add_theme_stylebox_override("normal", Style.notebook("tab", 12))
-		tab.add_theme_stylebox_override("hover", Style.notebook("active_tab", 12))
-		tab.add_theme_stylebox_override("pressed", Style.notebook("active_tab", 12))
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var selected := Style.surface(Board.HOVER, 4)
+		selected.border_color = Board.RED
+		selected.border_width_bottom = 3
+		tab.add_theme_stylebox_override("pressed", selected)
+		tab.add_theme_stylebox_override("hover_pressed", selected)
 		category_tabs.append(tab)
-		header.add_child(tab)
-	kind.item_selected.connect(func(_index: int) -> void: search.clear(); _refresh())
+		tabs.add_child(tab)
+	kind.item_selected.connect(_switch_kind)
 	kind.hide()
 	add_child(kind)
-	close_button = Style.button("返回调查", close, 25)
-	header.add_child(close_button)
-	var row := HBoxContainer.new()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 48)
-	column.add_child(row)
-	sidebar = VBoxContainer.new()
-	sidebar.custom_minimum_size.x = 320
-	sidebar.add_theme_constant_override("separation", 14)
-	row.add_child(sidebar)
-	index_title = Style.label("线索索引", 34, true)
-	sidebar.add_child(index_title)
-	search = LineEdit.new()
-	search.placeholder_text = "搜索线索…"
-	search.text_changed.connect(func(_query: String) -> void: _filter())
-	sidebar.add_child(search)
+	index_title = Style.label("", 27, true)
+	Board.place(surface, index_title, Rect2(249, 282, 198, 40))
+	index_counter = Style.label("", 22)
+	index_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Board.place(surface, index_counter, Rect2(450, 282, 183, 40))
 	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sidebar.add_child(scroll)
+	Board.place(surface, scroll, Rect2(239, 331, 414, 528))
 	list = VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 12)
+	list.add_theme_constant_override("separation", 5)
 	scroll.add_child(list)
-	var card := PanelContainer.new()
-	card.name = "ReadingCard"
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var writing := Style.notebook("reading", 28)
-	writing.content_margin_top = 10
-	card.add_theme_stylebox_override("panel", writing)
-	row.add_child(card)
-	# A fixed page instead of a scrolling document. Its child minimum size
-	# must not stretch the whole notebook while text is being measured.
+	search = LineEdit.new()
+	search.clear_button_enabled = true
+	search.text_changed.connect(func(_query: String) -> void: _filter())
+	Board.place(surface, search, Board.SEARCH)
 	reading_area = Control.new()
 	reading_area.name = "ReadingPage"
 	reading_area.clip_contents = true
-	reading_area.resized.connect(_queue_page_fit)
-	card.add_child(reading_area)
+	reading_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Board.place(surface, reading_area, PAGE)
 	content = VBoxContainer.new()
 	content.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	content.add_theme_constant_override("separation", 12)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	reading_area.add_child(content)
 	var footer := HBoxContainer.new()
-	footer.add_theme_constant_override("separation", 16)
-	column.add_child(footer)
-	index_counter = Style.label("", 24)
-	footer.add_child(index_counter)
-	previous_button = Style.button("← 上一张", func() -> void: _step(-1), 25)
+	footer.add_theme_constant_override("separation", 20)
+	Board.place(surface, footer, Rect2(724, 882, 967, 58))
+	previous_button = Style.button("← 上一张", _step.bind(-1), 26)
 	footer.add_child(previous_button)
-	counter = Style.label("", 23)
+	counter = Style.label("", 24)
 	counter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_child(counter)
-	next_button = Style.button("下一张 →", func() -> void: _step(1), 25)
+	next_button = Style.button("下一张 →", _step.bind(1), 26)
 	footer.add_child(next_button)
-	use_button = Style.button("填入当前空格", _use, 25)
-	footer.add_child(use_button)
-	reason_button = Style.button("进入推理", _reason, 25)
-	reason_button.add_theme_stylebox_override("normal", Style.notebook("action", 14))
-	reason_button.add_theme_stylebox_override("hover", Style.notebook("active_tab", 14))
-	footer.add_child(reason_button)
+	use_button = Style.button("填入当前空格", _use, 26)
+	reason_button = Style.button("进入推理", _reason, 26)
+	for button: Button in [use_button, reason_button]:
+		button.custom_minimum_size.x = 214
+		Board.action(button)
+		footer.add_child(button)
+	Board.ribbon(surface, "疑点", false, _switch_kind.bind(1))
+	Board.ribbon(surface, "人物", true, _switch_kind.bind(2))
+	_sheet = Panel.new()
+	_sheet.add_theme_stylebox_override("panel", Board.zoom_sheet(Board.CLUES))
+	_sheet.hide()
+	Board.place(surface, _sheet, Rect2(52, 66, 1816, 948))
+	reading_area.move_to_front()
+	close_button.move_to_front()
+	_zoom = Style.button("↗", _toggle_zoom, 32)
+	_zoom.tooltip_text = "放大阅读"
+	Board.place(surface, _zoom, Rect2(1580, 210, 60, 54))
 	_layout()
+
+
+func _toggle_zoom() -> void:
+	_sheet.visible = not _sheet.visible
+	close_button.visible = not _sheet.visible
+	_zoom.text = "↙" if _sheet.visible else "↗"
+	_zoom.tooltip_text = "恢复列表" if _sheet.visible else "放大阅读"
+	_zoom.position = Vector2(1760, 106) if _sheet.visible else Vector2(1580, 210)
+	Board.place(surface, reading_area, Rect2(96, 101, 1728, 875) if _sheet.visible else PAGE)
+	_queue_page_fit()
+
+
+func _switch_kind(index: int) -> void:
+	kind.select(index)
+	search.clear()
+	_refresh()
 
 
 func open(initial_kind := 0, initial_id := "", allow_reasoning := true, allow_evidence := false, ids: PackedStringArray = []) -> void:
 	build()
+	if _sheet.visible: _toggle_zoom()
 	_allow_reasoning = allow_reasoning
 	_allow_evidence = allow_evidence
 	_clue_ids = ids
@@ -179,23 +177,16 @@ func _layout() -> void:
 	if surface == null:
 		return
 	var view := get_viewport().get_visible_rect().size
-	var ratio := minf(1.0, minf(view.x / 1440.0, view.y / 900.0))
-	surface.scale = Vector2.ONE * ratio
-	surface.size = view / ratio
-	book.size = view
-	sidebar.custom_minimum_size.x = (surface.size.x - 92) * 0.24
-	index_counter.custom_minimum_size.x = sidebar.custom_minimum_size.x + 32
-	# The fold follows the index width instead of crossing the reading text.
-	_book_style.set("seam_ratio", (46 + sidebar.custom_minimum_size.x + 24) / surface.size.x)
-	book.queue_redraw()
+	Board.fit(surface, view)
 	_queue_page_fit()
 
 
 func _refresh() -> void:
+	surface.texture = Board.REASONING if kind.selected == 1 else Board.CLUES
 	for i: int in category_tabs.size():
 		category_tabs[i].set_pressed_no_signal(i == kind.selected)
 	index_title.text = ["线索索引", "疑点索引", "人物索引"][kind.selected]
-	search.placeholder_text = ["搜索线索…", "搜索疑点…", "搜索人物…"][kind.selected]
+	search.placeholder_text = ["标题、内容或人名", "疑点名称或内容", "人物姓名或信息"][kind.selected]
 	match kind.selected:
 		0: cards = Catalog.clue_cards(_clue_ids)
 		1: cards = Catalog.suspicion_cards()
@@ -230,41 +221,17 @@ func _filter() -> void:
 		var source := str(card.get("source", ""))
 		tile.text = source.trim_prefix("陈述人：") + "\n" + str(card.title) if source.begins_with("陈述人：") else str(card.title)
 		tile.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tile.custom_minimum_size = Vector2(0, 96)
+		tile.custom_minimum_size.y = 53
 		tile.toggle_mode = true
 		tile.button_pressed = card.id == selected_id
-		tile.add_theme_stylebox_override("normal", Style.notebook("index", 14))
-		var selection := Style.notebook("selected", 14)
-		selection.set("mark_y", 32.0 if tile.text.contains("\n") else 48.0)
-		var name_width := Style.reading_font().get_string_size(tile.text.get_slice("\n", 0), HORIZONTAL_ALIGNMENT_LEFT, -1, 25).x
-		selection.set("mark_x", 14 + name_width * 0.5)
-		selection.set("mark_radius", name_width * 0.55 + 10)
-		tile.add_theme_stylebox_override("hover", selection)
-		tile.add_theme_stylebox_override("pressed", selection)
-		if source.begins_with("陈述人："):
-			# A larger handwritten name above a quieter record title, as in the
-			# approved notebook index; both labels leave input to their button.
-			tile.text = ""
-			var inset := MarginContainer.new()
-			inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			inset.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			inset.offset_left = 14
-			inset.offset_right = -14
-			inset.offset_top = 8
-			inset.offset_bottom = -8
-			tile.add_child(inset)
-			var captions := VBoxContainer.new()
-			captions.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			captions.alignment = BoxContainer.ALIGNMENT_CENTER
-			captions.add_theme_constant_override("separation", 0)
-			inset.add_child(captions)
-			captions.add_child(Style.label(source.trim_prefix("陈述人："), 33))
-			var caption := Style.label(str(card.title), 24)
-			caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			captions.add_child(caption)
-			var width := Style.reading_font().get_string_size(source.trim_prefix("陈述人："), HORIZONTAL_ALIGNMENT_LEFT, -1, 33).x
-			selection.set("mark_x", 14 + width * 0.5)
-			selection.set("mark_radius", width * 0.55 + 10)
+		tile.add_theme_font_size_override("font_size", 26)
+		tile.add_theme_font_override("font", Style.display_font() if tile.button_pressed else Style.reading_font())
+		tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var selected := Style.surface(Board.HOVER, 8)
+		selected.border_color = Board.RED
+		selected.border_width_left = 5
+		tile.add_theme_stylebox_override("pressed", selected)
+		tile.add_theme_stylebox_override("hover_pressed", selected)
 		tile.pressed.connect(_select.bind(card.id))
 		list.add_child(tile)
 		if card.id == selected_id:
@@ -303,7 +270,7 @@ func _render() -> void:
 	var card := _current()
 	var index := filtered.find(card)
 	counter.text = "%d / %d" % [index + 1, filtered.size()] if index >= 0 else "0 / 0"
-	index_counter.text = "%s / %d" % [["见闻记录" if index_title.text == "见闻索引" else "线索记录", "疑点记录", "人物记录"][kind.selected], filtered.size()]
+	index_counter.text = "共 %d 张" % filtered.size()
 	previous_button.disabled = index <= 0
 	next_button.disabled = index < 0 or index == filtered.size() - 1
 	use_button.visible = _allow_evidence and not str(card.get("evidence_id", "")).is_empty()
@@ -314,14 +281,15 @@ func _render() -> void:
 		_queue_page_fit()
 		return
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 28)
+	top.add_theme_constant_override("separation", 20)
 	content.add_child(top)
 	var headings := VBoxContainer.new()
 	_heading_stack = headings
 	headings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	headings.add_theme_constant_override("separation", 20)
 	top.add_child(headings)
-	card_title = Style.label(card.title, 52, true)
+	card_title = Style.label("【" + str(card.title) + "】", 42, true)
+	card_title.add_theme_font_override("font", Style.display_font(800))
 	card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	headings.add_child(card_title)
 	var source := Style.label(str(card.get("source", "")), 29)
@@ -329,7 +297,7 @@ func _render() -> void:
 	source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	headings.add_child(source)
 	var rule := HSeparator.new()
-	rule.add_theme_stylebox_override("separator", Style.notebook("ink_rule", 2))
+	rule.add_theme_stylebox_override("separator", Style.surface(Color(Board.INK, 0.35), 1))
 	headings.add_child(rule)
 	if not str(card.get("portrait", "")).is_empty():
 		var picture := TextureRect.new()
@@ -345,6 +313,9 @@ func _render() -> void:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		top.add_child(picture)
+	var clearance := Control.new()
+	clearance.custom_minimum_size.x = 125
+	top.add_child(clearance)
 	var paragraphs: Array[String] = []
 	for original: String in card.get("paragraphs", []):
 		if original.contains("[table"):
@@ -443,7 +414,7 @@ func _fit_page() -> void:
 	# Measure the actual wrapped labels, including BBCode tables and facts.
 	# Choose the largest size which fits, rather than hiding overflow.
 	var low := 8
-	var high := 28
+	var high := 39 if _sheet.visible else 31
 	var best := low
 	_apply_page_font(high)
 	if not await _settle_page(revision):
@@ -481,7 +452,7 @@ func _settle_page(revision: int) -> bool:
 
 
 func _apply_page_font(font_size: int) -> void:
-	content.add_theme_constant_override("separation", maxi(3, int(font_size * 0.45)))
+	content.add_theme_constant_override("separation", maxi(2, int(font_size * 0.38)))
 	for column: VBoxContainer in _paragraph_columns:
 		column.add_theme_constant_override("separation", maxi(2, int(font_size * 0.25)))
 	content.size = Vector2(reading_area.size.x, 0)

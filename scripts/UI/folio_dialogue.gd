@@ -70,7 +70,7 @@ func _layout_folio() -> void:
 	panel.self_modulate = Color.WHITE
 	var text_node: DialogicNode_DialogText = %DialogicNode_DialogText
 	for key: String in ["normal_font", "bold_font", "italics_font", "bold_italics_font"]:
-		text_node.add_theme_font_override(key, BOOK.reading_font())
+		text_node.add_theme_font_override(key, BOOK.display_font() if key.begins_with("bold") else BOOK.reading_font())
 	for key: String in ["normal_font_size", "bold_font_size", "italics_font_size", "bold_italics_font_size"]:
 		text_node.add_theme_font_size_override(key, maxi(26, roundi(44 * ratio)))
 	text_node.add_theme_color_override("default_color", FOLIO.INK)

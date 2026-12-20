@@ -5,7 +5,7 @@ const BodySearchSummary = preload("res://scripts/data/body_search_summary.gd")
 const ClueState = preload("res://scripts/data/clue_state.gd")
 const ArchivePresentation = preload("res://scripts/UI/archive_presentation.gd")
 
-const PANEL_SIZE: Vector2 = Vector2(1580.0, 900.0)
+const Board = preload("res://scripts/UI/board_skin.gd")
 const PANEL_ID: String = "clue_panel"
 const PANEL_PAUSE_TOKEN: String = "clue_panel"
 const MODE_ARCHIVE: String = "archive"
@@ -61,16 +61,14 @@ const BODY_SEARCH_PERSON_ORDER: Dictionary = {
 	"zhong": 4,
 }
 
-@onready var panel_root: Control = $PanelRoot
-@onready var panel_frame: PanelContainer = $PanelRoot/PanelFrame
-@onready var mode_label: Label = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/HeaderBar/ModeLabel
-@onready var close_button: Button = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/HeaderBar/CloseButton
-@onready var search_line_edit: LineEdit = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/BodySplit/LeftPane/LeftVBox/SearchRow/SearchLineEdit
-@onready var sort_option_button: OptionButton = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/BodySplit/LeftPane/LeftVBox/SearchRow/SortOptionButton
-@onready var catalog_tree: Tree = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/BodySplit/LeftPane/LeftVBox/CatalogTree
-@onready var detail_title: Label = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/BodySplit/RightPane/RightVBox/DetailTitle
-@onready var detail_body: RichTextLabel = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/BodySplit/RightPane/RightVBox/DetailBody
-@onready var select_clue_button: Button = $PanelRoot/PanelFrame/FrameMargin/FrameVBox/BodySplit/RightPane/RightVBox/SelectClueButton
+@onready var panel_frame: TextureRect = $PanelFrame
+@onready var close_button: Button = %CloseButton
+@onready var search_line_edit: LineEdit = %SearchLineEdit
+@onready var sort_option_button: OptionButton = %SortOptionButton
+@onready var catalog_tree: Tree = %CatalogTree
+@onready var detail_title: Label = %DetailTitle
+@onready var detail_body: RichTextLabel = %DetailBody
+@onready var select_clue_button: Button = %SelectClueButton
 
 var _is_open: bool = false
 var _mode: String = MODE_ARCHIVE
@@ -89,7 +87,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process_input(true)
 	hide()
-	ArchivePresentation.apply(self, false)
+	ArchivePresentation.apply(self)
 
 	catalog_tree.hide_root = true
 	catalog_tree.columns = 1
@@ -130,12 +128,7 @@ func _ready() -> void:
 	add_child(_cards)
 	_cards.closed.connect(_close_panel)
 	_cards.open_reasoning.connect(_enter_card_reasoning)
-	var card_button := Button.new()
-	card_button.text = "卡片浏览"
-	card_button.pressed.connect(func() -> void: _cards.open(0, _archive_selected_clue_id, _mode == MODE_ARCHIVE))
-	close_button.get_parent().add_child(card_button)
-	close_button.get_parent().move_child(card_button, close_button.get_index())
-	_render_empty_state("暂无可显示的线索。")
+
 
 func _on_question_updated(_id: String) -> void:
 	if _is_open and _question_workspace != null: _question_workspace.refresh()
@@ -167,6 +160,9 @@ func _on_close_button_pressed() -> void:
 
 
 func _on_search_text_changed(_new_text: String) -> void:
+	if _mode == MODE_INTERACTION:
+		_refresh_interaction_tree()
+		return
 	if not _is_archive_like_mode():
 		return
 	_refresh_archive_tree()
@@ -289,14 +285,7 @@ func _on_viewport_size_changed() -> void:
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
 		return
 
-	var scale_ratio: float = min((viewport_size.x - 60) / PANEL_SIZE.x, (viewport_size.y - 60) / PANEL_SIZE.y)
-	scale_ratio = min(scale_ratio, 1.0)
-
-	panel_frame.size = PANEL_SIZE
-	panel_frame.scale = Vector2(scale_ratio, scale_ratio)
-
-	var scaled_size: Vector2 = PANEL_SIZE * scale_ratio
-	panel_frame.position = (viewport_size - scaled_size) * 0.5
+	Board.fit(panel_frame, viewport_size)
 
 
 func _open_archive_panel() -> bool:
@@ -385,27 +374,24 @@ func _can_open_panel() -> bool:
 
 func _update_mode_widgets() -> void:
 	if _question_workspace != null: _question_workspace.refresh()
-	search_line_edit.get_parent().visible = _mode != MODE_INTERACTION
+	sort_option_button.visible = _mode != MODE_INTERACTION
 	ArchivePresentation.set_tabs_enabled(self, _mode == MODE_ARCHIVE)
 	if _mode == MODE_ARCHIVE:
-		mode_label.text = ""
 		search_line_edit.editable = true
 		search_line_edit.placeholder_text = "搜索"
 		select_clue_button.hide()
 		return
 
 	if _mode == MODE_SELECTION:
-		mode_label.text = ""
 		search_line_edit.editable = true
 		search_line_edit.placeholder_text = "搜索"
 		select_clue_button.show()
 		select_clue_button.disabled = true
 		return
 
-	mode_label.text = ""
-	search_line_edit.editable = false
+	search_line_edit.editable = true
 	search_line_edit.text = ""
-	search_line_edit.placeholder_text = ""
+	search_line_edit.placeholder_text = "本次发现"
 	select_clue_button.hide()
 
 
@@ -513,6 +499,8 @@ func _refresh_archive_tree() -> void:
 			if first_clue_item == null:
 				first_clue_item = child_item
 
+	if not search_line_edit.text.strip_edges().is_empty():
+		first_clue_item = _filter_interaction(root, search_line_edit.text.strip_edges().to_lower())
 	if first_clue_item == null:
 		_render_empty_state("未找到符合条件的线索。")
 		return
@@ -593,6 +581,18 @@ func _refresh_interaction_tree() -> void:
 	_show_clue_detail(String(first_clue_item.get_metadata(0)), false)
 
 
+func _filter_interaction(parent: TreeItem, query: String) -> TreeItem:
+	var first: TreeItem
+	for item: TreeItem in parent.get_children():
+		var id := String(item.get_metadata(0))
+		var child := _filter_interaction(item, query)
+		var matches := _is_clue_matching_filter(id, _get_clue_def(id), query)
+		item.visible = matches or child != null
+		if first == null and item.visible:
+			first = item if matches else child
+	return first
+
+
 func _extract_payload_clue_ids(payload: Dictionary) -> Array[String]:
 	var clue_ids: Array[String] = []
 	var clue_ids_variant: Variant = payload.get("clue_ids", [])
@@ -623,7 +623,7 @@ func _show_clue_detail(clue_id: String, mark_read: bool = false) -> void:
 	var title: String = clue_def.title
 	if title.is_empty():
 		title = clue_id
-	detail_title.text = title
+	detail_title.text = "【%s】" % title
 
 	var section_lines: PackedStringArray = PackedStringArray()
 	if clue_def.is_conclusion:
