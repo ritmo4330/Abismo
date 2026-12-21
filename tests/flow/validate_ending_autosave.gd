@@ -21,7 +21,8 @@ func run() -> void:
 	root.add_child(host)
 	current_scene = host
 	flow.apply_flow_state("ch3_transcend", "ch3_4_route")
-	root.get_node("SceneManager").initialize(host, "res://game/world/rooms/hall.tscn", "InitialSpawn")
+	var scenes := root.get_node("SceneManager")
+	scenes.initialize(host, "res://game/world/rooms/hall.tscn", "InitialSpawn")
 	flow.set_dialogic_var("Affinity.Wu", 50)
 	root.get_node("EventBus").dialogue_requested.emit("3_1_route")
 	await wait_for_route()
@@ -34,6 +35,7 @@ func run() -> void:
 	flow.reset_gameplay_runtime()
 	change_scene_to_file("res://game/ui/menu/main_menu.tscn")
 	await frames()
+	check(not scenes.is_initialized() and scenes.current_room == null and scenes.current_player == null, "Returning to menu releases the gameplay scene")
 	check(not current_scene.load_button.disabled, "Main menu enables Load when only an automatic save exists")
 	await click(current_scene.load_button)
 	if not is_instance_valid(current_scene._menu_overlay):

@@ -10,7 +10,6 @@ var current_room: Node2D = null
 var is_transitioning: bool = false
 
 var _host_root: Node2D = null
-var _is_initialized: bool = false
 
 
 func _ready() -> void:
@@ -19,7 +18,7 @@ func _ready() -> void:
 
 
 func is_initialized() -> bool:
-	return _is_initialized
+	return is_instance_valid(_host_root)
 
 
 func is_static_presentation_mode() -> bool:
@@ -53,14 +52,13 @@ func initialize(host_root: Node2D, first_level_path: String = DEFAULT_FIRST_LEVE
 		push_error("SceneManager.initialize() host_root is null.")
 		return
 
-	_host_root = host_root
+	if _host_root != host_root:
+		_host_root = host_root
+		host_root.tree_exiting.connect(_on_host_exiting.bind(host_root), CONNECT_ONE_SHOT)
 	_ensure_level_container()
 	_ensure_player()
 
-	var should_bootstrap_room: bool = (not _is_initialized) or level_container.get_child_count() == 0
-	_is_initialized = true
-
-	if should_bootstrap_room:
+	if level_container.get_child_count() == 0:
 		var loaded_room: Node2D = _load_room(first_level_path, first_spawn_point)
 		if loaded_room != null:
 			var room_id: String = _resolve_room_id(loaded_room, first_level_path)
@@ -68,13 +66,27 @@ func initialize(host_root: Node2D, first_level_path: String = DEFAULT_FIRST_LEVE
 			_emit_room_presented(loaded_room, room_id)
 
 
+func _on_host_exiting(host: Node2D) -> void:
+	if host != _host_root:
+		return
+	# Between rooms the player may temporarily be detached from the scene.
+	if is_instance_valid(current_player) and current_player.get_parent() == null:
+		current_player.queue_free()
+	current_player = null
+	current_room = null
+	level_container = null
+	_host_root = null
+	is_transitioning = false
+
+
 func _on_scene_change_requested(target_path: String, spawn_point_name: String) -> void:
-	if not _is_initialized:
+	if not is_initialized():
 		return
 	if is_transitioning:
 		print("正在过渡中，忽略重复的切换请求：", target_path, spawn_point_name)
 		return
 
+	var host := _host_root
 	is_transitioning = true
 	if GameManager != null and GameManager.has_method("request_pause"):
 		GameManager.request_pause(GameManager.SCENE_TRANSITION_PAUSE_TOKEN)
@@ -83,14 +95,19 @@ func _on_scene_change_requested(target_path: String, spawn_point_name: String) -
 
 	if Transition != null and Transition.has_method("fade_out"):
 		await Transition.fade_out()
+	if host != _host_root:
+		return
 
 	if current_player != null and current_player.get_parent() != null:
 		current_player.get_parent().remove_child(current_player)
 
+	current_room = null
 	for child: Node in level_container.get_children():
 		child.queue_free()
 
 	await get_tree().process_frame
+	if host != _host_root:
+		return
 	var loaded_room: Node2D = _load_room(target_path, spawn_point_name)
 	var loaded_room_id: String = ""
 	if loaded_room != null:
@@ -99,6 +116,8 @@ func _on_scene_change_requested(target_path: String, spawn_point_name: String) -
 
 	if Transition != null and Transition.has_method("fade_in"):
 		await Transition.fade_in()
+	if host != _host_root:
+		return
 
 	if GameManager != null and GameManager.has_method("release_pause"):
 		GameManager.release_pause(GameManager.SCENE_TRANSITION_PAUSE_TOKEN)
@@ -106,6 +125,8 @@ func _on_scene_change_requested(target_path: String, spawn_point_name: String) -
 		get_tree().paused = false
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	if host != _host_root:
+		return
 	is_transitioning = false
 	if loaded_room != null:
 		_emit_room_presented(loaded_room, loaded_room_id)
