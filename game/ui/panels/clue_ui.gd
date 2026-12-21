@@ -1,92 +1,31 @@
-extends CanvasLayer
+extends "res://game/ui/panels/manual_panel.gd"
 
-const BodySearchSummary = preload("res://game/data/body_search_summary.gd")
-
+const Evidence = preload("res://game/data/evidence_card_catalog.gd")
 const ClueState = preload("res://game/data/clue_state.gd")
 const ArchivePresentation = preload("res://game/ui/theme/archive_presentation.gd")
 
-const Board = preload("res://game/ui/theme/board_skin.gd")
-const PANEL_ID: String = "clue_panel"
-const PANEL_PAUSE_TOKEN: String = "clue_panel"
 const MODE_ARCHIVE: String = "archive"
 const MODE_INTERACTION: String = "interaction"
 const MODE_SELECTION: String = "selection"
 const ARCHIVE_SORT_DEFAULT: int = 0
 const ARCHIVE_SORT_DISCOVER: int = 1
 
-const CHAPTER_ORDER: Dictionary = {
-	"1": 0,
-	"2": 1,
-	"3": 2,
-}
-
-const CH2_ROOM_ORDER: Dictionary = {
-	"mu": 0,
-	"zhou": 1,
-	"lin": 2,
-	"wu": 3,
-	"zhong": 4,
-	"mei": 5,
-	"storeroom": 6,
-	"dining": 7,
-	"study": 8,
-	"hall": 9,
-	"kitchen": 10,
-	"pantry": 11,
-}
-
-const CH3_ROOM_ORDER: Dictionary = {
-	"mu": 0,
-	"zhou": 1,
-	"lin": 2,
-	"wu": 3,
-	"zhong": 4,
-	"mei": 5,
-}
-
-const CH4_ROOM_ORDER: Dictionary = {
-	"mei": 0,
-	"abismo": 1,
-	"zhou": 2,
-	"zhongyue": 3,
-	"study_darkroom": 4,
-	"flower_sea": 5,
-}
-
-const BODY_SEARCH_PERSON_ORDER: Dictionary = {
-	"mu": 0,
-	"zhou": 1,
-	"lin": 2,
-	"wu": 3,
-	"zhong": 4,
-}
-
-@onready var panel_frame: TextureRect = $PanelFrame
-@onready var close_button: Button = %CloseButton
 @onready var search_line_edit: LineEdit = %SearchLineEdit
 @onready var sort_option_button: OptionButton = %SortOptionButton
 @onready var catalog_tree: Tree = %CatalogTree
-@onready var detail_title: Label = %DetailTitle
-@onready var detail_body: RichTextLabel = %DetailBody
 @onready var select_clue_button: Button = %SelectClueButton
 
-var _is_open: bool = false
 var _mode: String = MODE_ARCHIVE
 var _interaction_payload: Dictionary = {}
 var _selection_context: Dictionary = {}
 var _suppress_tree_selected_callback: bool = false
-var _archive_refresh_queued: bool = false
-var _interaction_refresh_queued: bool = false
 var _archive_selected_clue_id: String = ""
 var _archive_sort_mode: int = ARCHIVE_SORT_DISCOVER
-var _cards: CanvasLayer
 var _question_workspace: RefCounted
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_process_input(true)
-	hide()
+	_setup_manual($PanelFrame, "clue_panel", "进入书房后才能打开线索手册。", _refresh_contents)
 	ArchivePresentation.apply(self)
 
 	catalog_tree.hide_root = true
@@ -97,35 +36,17 @@ func _ready() -> void:
 	sort_option_button.select(ARCHIVE_SORT_DISCOVER)
 	select_clue_button.hide()
 
-	if not close_button.pressed.is_connected(_on_close_button_pressed):
-		close_button.pressed.connect(_on_close_button_pressed)
-	if not search_line_edit.text_changed.is_connected(_on_search_text_changed):
-		search_line_edit.text_changed.connect(_on_search_text_changed)
-	if not sort_option_button.item_selected.is_connected(_on_sort_option_button_item_selected):
-		sort_option_button.item_selected.connect(_on_sort_option_button_item_selected)
-	if not catalog_tree.item_selected.is_connected(_on_catalog_tree_item_selected):
-		catalog_tree.item_selected.connect(_on_catalog_tree_item_selected)
-	if not select_clue_button.pressed.is_connected(_on_select_clue_button_pressed):
-		select_clue_button.pressed.connect(_on_select_clue_button_pressed)
+	close_button.pressed.connect(_close_panel)
+	search_line_edit.text_changed.connect(_on_search_text_changed)
+	sort_option_button.item_selected.connect(_on_sort_option_button_item_selected)
+	catalog_tree.item_selected.connect(_on_catalog_tree_item_selected)
+	select_clue_button.pressed.connect(_on_select_clue_button_pressed)
+	EventBus.clue_interaction_details_requested.connect(_on_clue_interaction_details_requested)
+	EventBus.clue_selection_requested.connect(_on_clue_selection_requested)
 
-	if get_viewport() != null and not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
-		get_viewport().size_changed.connect(_on_viewport_size_changed)
-
-	if DataManager != null and not DataManager.clue_updated.is_connected(_on_clue_updated):
-		DataManager.clue_updated.connect(_on_clue_updated)
-	if EventBus != null and not EventBus.clue_interaction_details_requested.is_connected(_on_clue_interaction_details_requested):
-		EventBus.clue_interaction_details_requested.connect(_on_clue_interaction_details_requested)
-	if EventBus != null and not EventBus.clue_selection_requested.is_connected(_on_clue_selection_requested):
-		EventBus.clue_selection_requested.connect(_on_clue_selection_requested)
-	if EventBus != null and not EventBus.ui_panel_focus_requested.is_connected(_on_ui_panel_focus_requested):
-		EventBus.ui_panel_focus_requested.connect(_on_ui_panel_focus_requested)
-
-	_on_viewport_size_changed()
 	_question_workspace = preload("res://game/ui/casebook/clue_question_workspace.gd").new()
 	_question_workspace.build(self)
 	DataManager.suspicion_updated.connect(_on_question_updated)
-	_cards = preload("res://game/ui/casebook/evidence_card_browser.gd").new()
-	add_child(_cards)
 	_cards.closed.connect(_close_panel)
 	_cards.open_reasoning.connect(_enter_card_reasoning)
 
@@ -135,7 +56,7 @@ func _on_question_updated(_id: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _is_toggle_input(event):
+	if _is_toggle_input(event, KEY_C):
 		if _is_open:
 			_close_panel()
 		else:
@@ -153,10 +74,6 @@ func _input(event: InputEvent) -> void:
 
 func open_archive_panel() -> void:
 	_open_archive_panel()
-
-
-func _on_close_button_pressed() -> void:
-	_close_panel()
 
 
 func _on_search_text_changed(_new_text: String) -> void:
@@ -196,34 +113,13 @@ func _on_catalog_tree_item_selected() -> void:
 	_show_clue_detail(clue_id, true)
 
 
-func _on_clue_updated(_clue_id: String) -> void:
-	if not _is_open:
-		return
-
-	if _cards != null and _cards.visible:
-		_cards.call_deferred("_refresh")
-	if _is_archive_like_mode():
-		_queue_archive_refresh()
-		return
-
-	_queue_interaction_refresh()
-
-
-func _queue_archive_refresh() -> void:
-	if _archive_refresh_queued:
-		return
-	_archive_refresh_queued = true
-	call_deferred("_deferred_refresh_archive_tree")
-
-
-func _deferred_refresh_archive_tree() -> void:
-	_archive_refresh_queued = false
-	if not _is_open:
-		return
-	if _mode != MODE_ARCHIVE:
-		if _mode != MODE_SELECTION:
-			return
-	_refresh_archive_tree()
+func _refresh_contents() -> void:
+	if _cards.visible:
+		_cards._refresh()
+	if _mode == MODE_INTERACTION:
+		_refresh_interaction_tree()
+	else:
+		_refresh_archive_tree()
 
 
 func _on_select_clue_button_pressed() -> void:
@@ -233,22 +129,6 @@ func _on_select_clue_button_pressed() -> void:
 		return
 	EventBus.clue_selected_for_reasoning.emit(_selection_context.duplicate(true), _archive_selected_clue_id)
 	_close_panel()
-
-
-func _queue_interaction_refresh() -> void:
-	if _interaction_refresh_queued:
-		return
-	_interaction_refresh_queued = true
-	call_deferred("_deferred_refresh_interaction_tree")
-
-
-func _deferred_refresh_interaction_tree() -> void:
-	_interaction_refresh_queued = false
-	if not _is_open:
-		return
-	if _mode != MODE_INTERACTION:
-		return
-	_refresh_interaction_tree()
 
 
 func _on_clue_interaction_details_requested(payload: Dictionary) -> void:
@@ -262,42 +142,17 @@ func _on_clue_selection_requested(context: Dictionary) -> void:
 		var manual: Node = get_tree().current_scene.get_node_or_null("SuspicionPanel")
 		var question := String(context.get("suspicion_id", ""))
 		var slot := int(context.get("slot_index", -1))
-		if manual != null and manual._workspace != null:
-			if not DataManager.has_suspicion(question) or slot < 0 or slot >= manual._get_required_slot_count(question): return
-			if manual._is_locked_and_unresolved() and question != String(manual._locked_suspicion_id): return
-			if not manual._can_open_panel(): return
-			manual._selected_suspicion_id = question
-			if manual._is_locked_session_active(): manual._open_locked_panel()
-			else: manual._open_archive_panel()
-			manual._workspace.select_slot(slot)
+		if manual != null:
+			manual.open_slot(question, slot)
 			return
 	_open_selection_panel(context)
-
-
-func _on_ui_panel_focus_requested(panel_id: String) -> void:
-	if panel_id == PANEL_ID:
-		return
-	_close_panel()
-
-
-func _on_viewport_size_changed() -> void:
-	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
-	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
-		return
-
-	Board.fit(panel_frame, viewport_size)
 
 
 func _open_archive_panel() -> bool:
 	if not _can_open_panel():
 		return false
 
-	_mode = MODE_ARCHIVE
-	_interaction_payload = {}
-	_selection_context = {}
-	_open_panel()
-	_update_mode_widgets()
-	_refresh_archive_tree()
+	_show_mode(MODE_ARCHIVE)
 	_cards.open(0, _archive_selected_clue_id)
 	return true
 
@@ -308,12 +163,7 @@ func _open_interaction_panel(payload: Dictionary, scripted: bool = false) -> boo
 	if scripted and (SceneManager.is_transitioning or payload.get("clue_ids", []).is_empty()):
 		return false
 
-	_mode = MODE_INTERACTION
-	_interaction_payload = payload.duplicate(true)
-	_selection_context = {}
-	_open_panel()
-	_update_mode_widgets()
-	_refresh_interaction_tree()
+	_show_mode(MODE_INTERACTION, payload)
 	return true
 
 
@@ -321,22 +171,26 @@ func _open_selection_panel(context: Dictionary) -> bool:
 	if not _can_open_panel():
 		return false
 
-	_mode = MODE_SELECTION
-	_interaction_payload = {}
-	_selection_context = context.duplicate(true)
-	_open_panel()
-	_update_mode_widgets()
-	_refresh_archive_tree()
+	_show_mode(MODE_SELECTION, context)
 	return true
 
 
-func _open_panel() -> void:
-	if not _is_open:
-		EventBus.ui_panel_focus_requested.emit(PANEL_ID)
-		_is_open = true
-		show()
-		if GameManager != null and GameManager.has_method("request_pause"):
-			GameManager.request_pause(PANEL_PAUSE_TOKEN)
+func _show_mode(mode: String, payload: Dictionary = {}) -> void:
+	_mode = mode
+	_interaction_payload = payload.duplicate(true) if mode == MODE_INTERACTION else {}
+	_selection_context = payload.duplicate(true) if mode == MODE_SELECTION else {}
+	_open_panel()
+	_question_workspace.refresh()
+	ArchivePresentation.set_tabs_enabled(self, mode == MODE_ARCHIVE)
+	sort_option_button.visible = mode != MODE_INTERACTION
+	select_clue_button.visible = mode == MODE_SELECTION
+	select_clue_button.disabled = true
+	search_line_edit.placeholder_text = "本次发现" if mode == MODE_INTERACTION else "搜索"
+	if mode == MODE_INTERACTION:
+		search_line_edit.text = ""
+		_refresh_interaction_tree()
+	else:
+		_refresh_archive_tree()
 
 
 func _close_panel() -> void:
@@ -347,274 +201,100 @@ func _close_panel() -> void:
 	if _mode == MODE_INTERACTION:
 		followup_timeline = String(_interaction_payload.get("followup_timeline", ""))
 
-	_is_open = false
-	if _cards != null: _cards.hide()
-	hide()
-	EventBus.ui_panel_closed.emit(PANEL_ID)
-	if GameManager != null and GameManager.has_method("release_pause"):
-		GameManager.release_pause(PANEL_PAUSE_TOKEN)
+	super._close_panel()
 
 	if not followup_timeline.is_empty():
 		_interaction_payload = {}
 		call_deferred("_request_followup_timeline", followup_timeline)
 
 
-func _can_open_panel() -> bool:
-	if SceneManager != null and SceneManager.is_transitioning:
-		return false
-	if GameManager != null and int(GameManager.current_state) == int(GameManager.GameState.DIALOGUE):
-		return false
-	if not _is_manual_access_unlocked():
-		_show_manual_locked_notice()
-		return false
-	if GameManager == null:
-		return true
-	return true
-
-
-func _update_mode_widgets() -> void:
-	if _question_workspace != null: _question_workspace.refresh()
-	sort_option_button.visible = _mode != MODE_INTERACTION
-	ArchivePresentation.set_tabs_enabled(self, _mode == MODE_ARCHIVE)
-	if _mode == MODE_ARCHIVE:
-		search_line_edit.editable = true
-		search_line_edit.placeholder_text = "搜索"
-		select_clue_button.hide()
-		return
-
-	if _mode == MODE_SELECTION:
-		search_line_edit.editable = true
-		search_line_edit.placeholder_text = "搜索"
-		select_clue_button.show()
-		select_clue_button.disabled = true
-		return
-
-	search_line_edit.editable = true
-	search_line_edit.text = ""
-	search_line_edit.placeholder_text = "本次发现"
-	select_clue_button.hide()
+func _get_archive_sorted_discovered_ids() -> Array[String]:
+	return ArchiveCatalog.clue_ids(_archive_sort_mode == ARCHIVE_SORT_DISCOVER)
 
 
 func _refresh_archive_tree() -> void:
 	catalog_tree.clear()
-	var root: TreeItem = catalog_tree.create_item()
-	if root == null:
-		_render_empty_state("线索目录刷新失败，请重试。")
-		return
+	var root := catalog_tree.create_item()
+	var categories: Dictionary[String, TreeItem] = {}
+	var query := search_line_edit.text.strip_edges().to_lower()
+	var groups := ArchiveCatalog.groups(_get_archive_sorted_discovered_ids(), query)
+	var matches: Dictionary[String, TreeItem] = {}
+	for group: Dictionary in groups:
+		var clue: ClueData = group.clue
+		var category := _category_item(root, categories, ArchiveCatalog.category_path(clue))
+		var item := _add_clue_item(category, clue.id)
+		if group.matches:
+			matches[clue.id] = item
+		for child: ClueData in group.children:
+			matches[child.id] = _add_clue_item(item, child.id)
 
-	var category_items: Dictionary[String, TreeItem] = {}
-	var first_clue_item: TreeItem = null
-	var clue_items_by_id: Dictionary[String, TreeItem] = {}
-	var filter_text: String = search_line_edit.text.strip_edges().to_lower()
-	var discovered_ids: Array[String] = _get_archive_sorted_discovered_ids()
-	var discovered_set: Dictionary[String, bool] = {}
-	for clue_id: String in discovered_ids:
-		discovered_set[clue_id] = true
-
-	var top_level_ids: Array[String] = []
-	var child_ids_by_parent: Dictionary = {}
-	for clue_id: String in discovered_ids:
-		var clue_def: ClueData = _get_clue_def(clue_id)
-		if clue_def == null:
-			continue
-
-		var parent_clue_id: String = clue_def.parent_clue_id
-		if not parent_clue_id.is_empty() and discovered_set.has(parent_clue_id):
-			if not child_ids_by_parent.has(parent_clue_id):
-				child_ids_by_parent[parent_clue_id] = []
-			var child_list: Array[String] = _variant_to_string_array(child_ids_by_parent[parent_clue_id])
-			child_list.append(clue_id)
-			child_ids_by_parent[parent_clue_id] = child_list
-			continue
-
-		top_level_ids.append(clue_id)
-
-	for parent_id: String in child_ids_by_parent.keys():
-		var child_ids_sorted: Array[String] = _sort_clue_ids_for_archive(_variant_to_string_array(child_ids_by_parent[parent_id]))
-		child_ids_by_parent[parent_id] = child_ids_sorted
-
-	for clue_id: String in top_level_ids:
-		var clue_def: ClueData = _get_clue_def(clue_id)
-		if clue_def == null:
-			continue
-
-		var parent_match: bool = _is_clue_matching_filter(clue_id, clue_def, filter_text)
-		var visible_child_ids: Array[String] = []
-		var child_ids: Array[String] = _variant_to_string_array(child_ids_by_parent.get(clue_id, []))
-		for child_id: String in child_ids:
-			var child_def: ClueData = _get_clue_def(child_id)
-			if child_def == null:
-				continue
-			if _is_clue_matching_filter(child_id, child_def, filter_text):
-				visible_child_ids.append(child_id)
-
-		if not parent_match and visible_child_ids.is_empty():
-			continue
-
-		var parent_item: TreeItem = root
-		var path_key: String = ""
-		var category_path: PackedStringArray = _get_archive_category_path(clue_def)
-		for segment_raw: String in category_path:
-			var segment: String = segment_raw.strip_edges()
-			if segment.is_empty():
-				continue
-
-			if path_key.is_empty():
-				path_key = segment
-			else:
-				path_key = "%s/%s" % [path_key, segment]
-
-			if not category_items.has(path_key):
-				var category_item: TreeItem = catalog_tree.create_item(parent_item)
-				if category_item == null:
-					continue
-				category_item.set_text(0, segment)
-				category_item.set_selectable(0, false)
-				category_items[path_key] = category_item
-
-			var next_parent: TreeItem = category_items.get(path_key, null)
-			if next_parent == null:
-				next_parent = root
-			parent_item = next_parent
-
-		var clue_item: TreeItem = catalog_tree.create_item(parent_item)
-		if clue_item == null:
-			continue
-		clue_item.set_metadata(0, clue_id)
-		clue_item.set_text(0, _build_clue_tree_title(clue_id, clue_def))
-		clue_items_by_id[clue_id] = clue_item
-		if first_clue_item == null:
-			first_clue_item = clue_item
-
-		for child_id: String in visible_child_ids:
-			var child_def: ClueData = _get_clue_def(child_id)
-			if child_def == null:
-				continue
-			var child_item: TreeItem = catalog_tree.create_item(clue_item)
-			if child_item == null:
-				continue
-			child_item.set_metadata(0, child_id)
-			child_item.set_text(0, _build_clue_tree_title(child_id, child_def))
-			clue_items_by_id[child_id] = child_item
-			if first_clue_item == null:
-				first_clue_item = child_item
-
-	if not search_line_edit.text.strip_edges().is_empty():
-		first_clue_item = _filter_interaction(root, search_line_edit.text.strip_edges().to_lower())
-	if first_clue_item == null:
+	if matches.is_empty():
 		_render_empty_state("未找到符合条件的线索。")
 		return
+	if not matches.has(_archive_selected_clue_id):
+		_archive_selected_clue_id = matches.keys()[0]
+	_select_item(matches[_archive_selected_clue_id])
 
-	var selected_item: TreeItem = null
-	if not _archive_selected_clue_id.is_empty() and clue_items_by_id.has(_archive_selected_clue_id):
-		selected_item = clue_items_by_id[_archive_selected_clue_id]
-	else:
-		selected_item = first_clue_item
 
-	if selected_item == null:
-		_render_empty_state("未找到符合条件的线索。")
-		return
+func _category_item(root: TreeItem, categories: Dictionary[String, TreeItem], path: PackedStringArray) -> TreeItem:
+	var parent := root
+	var key := ""
+	for part: String in path:
+		var segment := part.strip_edges()
+		if segment.is_empty():
+			continue
+		key = key.path_join(segment)
+		if not categories.has(key):
+			var item := catalog_tree.create_item(parent)
+			item.set_text(0, segment)
+			item.set_selectable(0, false)
+			categories[key] = item
+		parent = categories[key]
+	return parent
 
-	var selected_clue_id_variant: Variant = selected_item.get_metadata(0)
-	if selected_clue_id_variant is String:
-		_archive_selected_clue_id = String(selected_clue_id_variant)
 
+func _add_clue_item(parent: TreeItem, id: String) -> TreeItem:
+	var item := catalog_tree.create_item(parent)
+	item.set_metadata(0, id)
+	item.set_text(0, _build_clue_tree_title(id, DataManager.get_clue_def(id)))
+	return item
+
+
+func _select_item(item: TreeItem) -> void:
 	_suppress_tree_selected_callback = true
-	catalog_tree.set_selected(selected_item, 0)
+	catalog_tree.set_selected(item, 0)
 	_suppress_tree_selected_callback = false
-	_show_clue_detail(_archive_selected_clue_id, false)
+	_show_clue_detail(String(item.get_metadata(0)), false)
 
 
 func _refresh_interaction_tree() -> void:
 	catalog_tree.clear()
-	var root: TreeItem = catalog_tree.create_item()
-	var first_clue_item: TreeItem = null
-
-	var display_type: String = String(_interaction_payload.get("display_type", "single"))
-	if display_type == "hierarchical":
-		var parent_clue_id: String = String(_interaction_payload.get("parent_clue_id", ""))
-		if not parent_clue_id.is_empty():
-			var parent_item: TreeItem = catalog_tree.create_item(root)
-			parent_item.set_metadata(0, parent_clue_id)
-			parent_item.set_text(0, _build_clue_tree_title(parent_clue_id, _get_clue_def(parent_clue_id)))
-			first_clue_item = parent_item
-
-			var child_ids_variant: Variant = _interaction_payload.get("child_clue_ids", [])
-			if child_ids_variant is Array:
-				var child_ids: Array = child_ids_variant
-				for child_id_variant: Variant in child_ids:
-					var child_id: String = String(child_id_variant)
-					if child_id.is_empty():
-						continue
-					var child_item: TreeItem = catalog_tree.create_item(parent_item)
-					child_item.set_metadata(0, child_id)
-					child_item.set_text(0, _build_clue_tree_title(child_id, _get_clue_def(child_id)))
-
-		if first_clue_item == null:
-			var fallback_ids: Array[String] = _extract_payload_clue_ids(_interaction_payload)
-			for fallback_id: String in fallback_ids:
-				if fallback_id.is_empty():
-					continue
-				var fallback_item: TreeItem = catalog_tree.create_item(root)
-				fallback_item.set_metadata(0, fallback_id)
-				fallback_item.set_text(0, _build_clue_tree_title(fallback_id, _get_clue_def(fallback_id)))
-				if first_clue_item == null:
-					first_clue_item = fallback_item
+	var root := catalog_tree.create_item()
+	var first: TreeItem
+	var parent_id := String(_interaction_payload.get("parent_clue_id", ""))
+	if _interaction_payload.get("display_type") == "hierarchical" and not parent_id.is_empty():
+		first = _add_clue_item(root, parent_id)
+		for id: String in _interaction_payload.get("child_clue_ids", []):
+			if not id.is_empty():
+				_add_clue_item(first, id)
 	else:
-		var clue_ids: Array[String] = _extract_payload_clue_ids(_interaction_payload)
-		for clue_id: String in clue_ids:
-			if clue_id.is_empty():
+		for id: String in _interaction_payload.get("clue_ids", []):
+			if id.is_empty():
 				continue
-			var clue_item: TreeItem = catalog_tree.create_item(root)
-			clue_item.set_metadata(0, clue_id)
-			clue_item.set_text(0, _build_clue_tree_title(clue_id, _get_clue_def(clue_id)))
-			if first_clue_item == null:
-				first_clue_item = clue_item
-
-	if first_clue_item == null:
+			var item := _add_clue_item(root, id)
+			if first == null:
+				first = item
+		if first == null and not parent_id.is_empty():
+			first = _add_clue_item(root, parent_id)
+	if first == null:
 		_render_empty_state("当前交互没有可展示的线索。")
 		return
-
-	_suppress_tree_selected_callback = true
-	catalog_tree.set_selected(first_clue_item, 0)
-	_suppress_tree_selected_callback = false
-	_show_clue_detail(String(first_clue_item.get_metadata(0)), false)
-
-
-func _filter_interaction(parent: TreeItem, query: String) -> TreeItem:
-	var first: TreeItem
-	for item: TreeItem in parent.get_children():
-		var id := String(item.get_metadata(0))
-		var child := _filter_interaction(item, query)
-		var matches := _is_clue_matching_filter(id, _get_clue_def(id), query)
-		item.visible = matches or child != null
-		if first == null and item.visible:
-			first = item if matches else child
-	return first
-
-
-func _extract_payload_clue_ids(payload: Dictionary) -> Array[String]:
-	var clue_ids: Array[String] = []
-	var clue_ids_variant: Variant = payload.get("clue_ids", [])
-	if clue_ids_variant is Array:
-		var raw_ids: Array = clue_ids_variant
-		for raw_id: Variant in raw_ids:
-			var clue_id: String = String(raw_id)
-			if clue_id.is_empty():
-				continue
-			clue_ids.append(clue_id)
-
-	if clue_ids.is_empty():
-		var fallback_parent: String = String(payload.get("parent_clue_id", ""))
-		if not fallback_parent.is_empty():
-			clue_ids.append(fallback_parent)
-
-	return clue_ids
+	_select_item(first)
 
 
 func _show_clue_detail(clue_id: String, mark_read: bool = false) -> void:
 	if _question_workspace != null: _question_workspace.show_clue(clue_id)
-	var clue_def: ClueData = _get_clue_def(clue_id)
+	var clue_def: ClueData = DataManager.get_clue_def(clue_id)
 	if clue_def == null:
 		detail_title.text = clue_id
 		detail_body.text = "未找到该线索的数据定义。"
@@ -625,24 +305,12 @@ func _show_clue_detail(clue_id: String, mark_read: bool = false) -> void:
 		title = clue_id
 	detail_title.text = "【%s】" % title
 
-	var section_lines: PackedStringArray = PackedStringArray()
-	if clue_def.is_conclusion:
-		section_lines.append("类型：结论线索")
-
-	var body: String = clue_def.description
-	detail_body.bbcode_enabled = clue_id == BodySearchSummary.SUMMARY_ID or clue_id == "2_wu_dream_notes"
-	if clue_id == BodySearchSummary.SUMMARY_ID:
-		body = BodySearchSummary.render(DataManager)
-	if clue_id == "2_wu_dream_notes":
-		detail_body.bbcode_enabled = true
-		body = preload("res://game/data/source_text.gd").notebook_body()
+	var content := Evidence.clue_body(clue_def)
+	var body: String = content.text
 	if body.is_empty():
 		body = "（暂无线索描述）"
-
-	if section_lines.is_empty():
-		detail_body.text = body
-	else:
-		detail_body.text = "%s\n\n%s" % ["\n".join(section_lines), body]
+	detail_body.bbcode_enabled = content.markup
+	detail_body.text = "类型：结论线索\n\n" + body if clue_def.is_conclusion else body
 
 	if _mode == MODE_SELECTION:
 		select_clue_button.disabled = false
@@ -674,225 +342,13 @@ func _build_clue_tree_title(clue_id: String, clue_def: ClueData) -> String:
 	return "● %s" % title
 
 
-func _get_normalized_category_path(clue_def: ClueData) -> PackedStringArray:
-	if clue_def == null:
-		return PackedStringArray(["未分类"])
-	if clue_def.category_path.is_empty():
-		return PackedStringArray(["未分类"])
-	return clue_def.category_path
-
-
-func _get_archive_category_path(clue_def: ClueData) -> PackedStringArray:
-	var path: PackedStringArray = _get_normalized_category_path(clue_def).duplicate()
-	if not path.is_empty() and path[path.size() - 1] == "深入调查":
-		path.remove_at(path.size() - 1)
-	if path.is_empty():
-		return PackedStringArray(["未分类"])
-	return path
-
-
-func _get_archive_sorted_discovered_ids() -> Array[String]:
-	var ids: Array[String] = []
-	for clue_id: String in DataManager.get_discovered_clue_ids():
-		if BodySearchSummary.is_part(clue_id): continue
-		ids.append(clue_id)
-	return _sort_clue_ids_for_archive(ids)
-
-
-func _sort_clue_ids_for_archive(clue_ids: Array[String]) -> Array[String]:
-	var sorted_ids: Array[String] = clue_ids.duplicate()
-	if _archive_sort_mode == ARCHIVE_SORT_DISCOVER:
-		sorted_ids.sort_custom(_sort_clue_ids_by_discover_order)
-		return sorted_ids
-
-	sorted_ids.sort_custom(_sort_clue_ids_by_default_order)
-	return sorted_ids
-
-
-func _sort_clue_ids_by_discover_order(a: String, b: String) -> bool:
-	return _get_discover_order(a) < _get_discover_order(b)
-
-
-func _sort_clue_ids_by_default_order(a: String, b: String) -> bool:
-	var key_a: Array = _build_default_order_key(a)
-	var key_b: Array = _build_default_order_key(b)
-	return _is_order_key_less(key_a, key_b)
-
-
-func _variant_to_string_array(value: Variant) -> Array[String]:
-	var result: Array[String] = []
-	if not (value is Array):
-		return result
-
-	var source: Array = value
-	for element: Variant in source:
-		result.append(String(element))
-	return result
-
-
-func _is_order_key_less(left: Array, right: Array) -> bool:
-	var compare_count: int = min(left.size(), right.size())
-	for i: int in compare_count:
-		if left[i] == right[i]:
-			continue
-		return left[i] < right[i]
-	return left.size() < right.size()
-
-
-func _build_default_order_key(clue_id: String) -> Array:
-	var clue_def: ClueData = _get_clue_def(clue_id)
-	if clue_def == null:
-		return [999, 999, 999, 999, clue_id]
-
-	var chapter_id: String = clue_def.chapter_id
-	var chapter_rank: int = int(CHAPTER_ORDER.get(chapter_id, 999))
-	var room_id: String = clue_def.room_id
-	var room_rank: int = _get_room_rank(chapter_id, room_id)
-
-	if _is_body_search_parent_clue(clue_id):
-		room_rank = 900 + int(BODY_SEARCH_PERSON_ORDER.get(room_id, 999))
-
-	var primary_index: int = _extract_primary_index(clue_id)
-	var secondary_index: int = _extract_secondary_index(clue_id)
-	return [chapter_rank, room_rank, primary_index, secondary_index, clue_id]
-
-
-func _get_room_rank(chapter_id: String, room_id: String) -> int:
-	if chapter_id == "2":
-		return int(CH2_ROOM_ORDER.get(room_id, 999))
-	if chapter_id == "3":
-		return int(CH3_ROOM_ORDER.get(room_id, 999))
-	if chapter_id == "4":
-		return int(CH4_ROOM_ORDER.get(room_id, 999))
-	return 999
-
-
-func _extract_primary_index(clue_id: String) -> int:
-	var parts: PackedStringArray = clue_id.split("_", false)
-	if parts.size() < 3:
-		return 999
-	return _safe_to_int(parts[2], 999)
-
-
-func _extract_secondary_index(clue_id: String) -> int:
-	var parts: PackedStringArray = clue_id.split("_", false)
-	if parts.size() < 4:
-		return -1
-	return _safe_to_int(parts[3], 999)
-
-
-func _safe_to_int(value: String, fallback: int) -> int:
-	if value.is_valid_int():
-		return int(value)
-	return fallback
-
-
-func _is_body_search_parent_clue(clue_id: String) -> bool:
-	var clue_def: ClueData = _get_clue_def(clue_id)
-	if clue_def == null:
-		return false
-	if not clue_def.parent_clue_id.is_empty():
-		return false
-	var parts: PackedStringArray = clue_id.split("_", false)
-	if parts.size() < 3:
-		return false
-	return parts[2] == "0"
-
-
-func _get_discover_order(clue_id: String) -> int:
-	var state: ClueState = DataManager.get_clue_state(clue_id)
-	if state == null:
-		return 999999
-	return state.discover_order
-
-
-func _is_clue_matching_filter(clue_id: String, clue_def: ClueData, filter_text: String) -> bool:
-	if filter_text.is_empty():
-		return true
-
-	var title: String = clue_id.to_lower()
-	var description: String = ""
-	var tags_text: String = ""
-	var category_text: String = ""
-
-	if clue_def != null:
-		title = clue_def.title.to_lower()
-		description = clue_def.description.to_lower()
-		tags_text = ",".join(clue_def.tags).to_lower()
-		category_text = "/".join(clue_def.category_path).to_lower()
-
-	return title.contains(filter_text) \
-		or description.contains(filter_text) \
-		or tags_text.contains(filter_text) \
-		or category_text.contains(filter_text)
-
-
-func _get_clue_def(clue_id: String) -> ClueData:
-	if clue_id.is_empty():
-		return null
-	if DataManager == null:
-		return null
-	return DataManager.get_clue_def(clue_id)
-
-
 func _is_archive_like_mode() -> bool:
 	return _mode == MODE_ARCHIVE or _mode == MODE_SELECTION
-
-
-func _is_toggle_input(event: InputEvent) -> bool:
-	if not (event is InputEventKey):
-		return false
-	if _is_text_input_focused():
-		return false
-	if GameManager != null and int(GameManager.current_state) == int(GameManager.GameState.DIALOGUE):
-		return false
-	var key_event: InputEventKey = event as InputEventKey
-	if not key_event.pressed:
-		return false
-	if key_event.echo:
-		return false
-	if key_event.keycode != KEY_C and key_event.physical_keycode != KEY_C:
-		return false
-	if key_event.alt_pressed or key_event.ctrl_pressed or key_event.meta_pressed:
-		return false
-	return true
-
-
-func _is_text_input_focused() -> bool:
-	var focused_control: Control = get_viewport().gui_get_focus_owner()
-	return focused_control is LineEdit or focused_control is TextEdit
-
-
-func _is_close_input(event: InputEvent) -> bool:
-	if not (event is InputEventKey):
-		return false
-	var key_event: InputEventKey = event as InputEventKey
-	if not key_event.pressed:
-		return false
-	if key_event.echo:
-		return false
-	return key_event.keycode == KEY_ESCAPE or key_event.physical_keycode == KEY_ESCAPE
-
-
-func _is_manual_access_unlocked() -> bool:
-	if FlowManager == null:
-		return true
-	return FlowManager.can_open_manual_panels()
-
-
-func _show_manual_locked_notice() -> void:
-	if ToastManager == null:
-		return
-	ToastManager.show_notice("进入书房后才能打开线索手册。", "warning", 1.8)
 
 
 func _enter_card_reasoning(id: String) -> void:
 	if _mode == MODE_INTERACTION and not str(_interaction_payload.get("followup_timeline", "")).is_empty():
 		return
 	var reasoning := get_tree().current_scene.get_node_or_null("SuspicionPanel")
-	if reasoning == null or not reasoning._can_open_panel():
-		return
-	if not id.is_empty():
-		reasoning._selected_suspicion_id = id
-	_close_panel()
-	reasoning._open_archive_panel()
+	if reasoning != null:
+		reasoning.open_question(id)

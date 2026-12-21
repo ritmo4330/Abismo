@@ -44,6 +44,17 @@ static func _person_known(person: String) -> bool:
 	var key: String = {"mu":"Mu", "zhou":"Zhou", "lin":"Lin", "wu":"Wu", "zhong":"Zhong"}[person]
 	return bool(flow().get_dialogic_var("Ch1.NPCIntro.%s.Introed" % key, false))
 
+# Search summaries and the notebook depend on live player progress.
+# Resolve them at display time for cards, archive details and previews.
+static func clue_body(definition: ClueData) -> Dictionary:
+	match definition.id:
+		BodySearch.SUMMARY_ID:
+			return {"text": BodySearch.render(data()), "markup": true}
+		"2_wu_dream_notes":
+			return {"text": preload("res://game/data/source_text.gd").notebook_body(), "markup": true}
+	return {"text": definition.description, "markup": false}
+
+
 static func clue_cards(ids: PackedStringArray = []) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if ids.is_empty():
@@ -62,15 +73,15 @@ static func clue_cards(ids: PackedStringArray = []) -> Array[Dictionary]:
 			var definition: ClueData = data().get_clue_def(id)
 			if definition == null:
 				continue
-			var body := definition.description
-			var markup := false
-			if id == BodySearch.SUMMARY_ID:
-				body = BodySearch.render(data())
-				markup = true
-			elif id == "2_wu_dream_notes":
-				body = preload("res://game/data/source_text.gd").notebook_body()
-				markup = true
-			result.append({"id":id, "evidence_id":id, "title":definition.title, "source":"结论" if definition.is_conclusion else "线索", "paragraphs":[body], "markup":markup})
+			var body := clue_body(definition)
+			result.append({
+				"id": id,
+				"evidence_id": id,
+				"title": definition.title,
+				"source": "结论" if definition.is_conclusion else "线索",
+				"paragraphs": [body.text],
+				"markup": body.markup,
+			})
 	return result
 
 static func person_cards() -> Array[Dictionary]:

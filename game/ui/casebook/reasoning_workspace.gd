@@ -3,7 +3,7 @@ extends RefCounted
 const STYLE = preload("res://game/ui/theme/casebook_style.gd")
 const Cases = preload("res://game/ui/casebook/casebook_cases.gd")
 const BodySearchSummary = preload("res://game/data/body_search_summary.gd")
-const SourceText = preload("res://game/data/source_text.gd")
+const Evidence = preload("res://game/data/evidence_card_catalog.gd")
 const Board = preload("res://game/ui/theme/board_skin.gd")
 var _bounds := {}
 var _slots: HBoxContainer
@@ -395,16 +395,9 @@ func _update_preview() -> void:
 		return
 
 	preview_title.text = definition.title
-	match selected_clue:
-		BodySearchSummary.SUMMARY_ID:
-			preview_body.bbcode_enabled = true
-			preview_body.text = BodySearchSummary.render(DataManager)
-		"2_wu_dream_notes":
-			preview_body.bbcode_enabled = true
-			preview_body.text = SourceText.notebook_body()
-		_:
-			var source_cards := preload("res://game/data/evidence_card_catalog.gd").clue_cards(PackedStringArray([selected_clue]))
-			preview_body.text = "\n\n".join(source_cards[0].paragraphs) if source_cards.size() == 1 else definition.description
+	var body := Evidence.clue_body(definition)
+	preview_body.bbcode_enabled = body.markup
+	preview_body.text = body.text
 
 
 func _on_evidence_selected() -> void:
