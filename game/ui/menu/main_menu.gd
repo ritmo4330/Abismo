@@ -30,6 +30,7 @@ func _ready():
 		settings.mouse_filter = Control.MOUSE_FILTER_STOP
 		settings.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		settings.pressed.connect(_open_settings)
+	$CoverMotion.setup(self)
 
 func _on_start_button_pressed():
 	if SaveManager != null:

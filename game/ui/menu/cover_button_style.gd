@@ -10,6 +10,8 @@ const OUTLINES := {
 	"QuitButton": [Vector2(44,766), Vector2(421,747), Vector2(499,813), Vector2(500,908), Vector2(438,970), Vector2(54,989)],
 }
 
+var animated := false
+var artwork_pose := Transform2D.IDENTITY
 var _shape := PackedVector2Array()
 
 func _ready() -> void:
@@ -29,9 +31,14 @@ func _ready() -> void:
 	flat = false
 
 func _has_point(point: Vector2) -> bool:
-	return size.x > 0 and size.y > 0 and Geometry2D.is_point_in_polygon(point / size, _shape)
+	if size.x <= 0.0 or size.y <= 0.0: return false
+	if animated:
+		var canvas_point := (position + point) * CANVAS / get_parent_control().size
+		return Geometry2D.is_point_in_polygon(artwork_pose.affine_inverse() * canvas_point, OUTLINES[name])
+	return Geometry2D.is_point_in_polygon(point / size, _shape)
 
 func _draw() -> void:
+	if animated: return
 	var held := get_draw_mode() == DRAW_PRESSED
 	if not held and get_draw_mode() != DRAW_HOVER:
 		return

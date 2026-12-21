@@ -24,6 +24,7 @@ func run() -> void:
 			var center: Vector2 = centers[key] * Vector2(resolution) / Vector2(1920, 1080)
 			check(button._has_point(center - button.position), "Printed label is clickable: " + key)
 			if key != "SettingsButton": check(not button._has_point(Vector2(2, 2)), "Outside corner is inactive: " + key)
+		await check_cover_motion(menu, resolution)
 		await check_cover_feedback(menu, resolution)
 	var settings: Button = menu.get_node("SettingsButton")
 	await click(settings)
@@ -127,11 +128,51 @@ func check(ok: bool, description: String) -> void:
 	print(("PASS: " if ok else "FAIL: ") + description)
 	if not ok: failures += 1
 
+func check_cover_motion(menu: Control, resolution: Vector2i) -> void:
+	var live: Node2D = menu.get_node("CoverMotion")
+	var cover: TextureRect = menu.get_node("BackGround")
+	var start: Button = menu.get_node("StartButton")
+	check(live.visible and not cover.visible and start.animated, "The layered cover is active by default")
+	var ratio := Vector2(resolution) / Vector2(1920, 1080)
+	var snip := InputEventMouseButton.new()
+	snip.position = Vector2(1089, 582) * ratio
+	snip.button_index = MOUSE_BUTTON_LEFT
+	snip.pressed = true
+	root.push_input(snip, true)
+	check(is_zero_approx(live._click_age), "Clicking the rivet triggers the scissors")
+	snip = snip.duplicate()
+	snip.pressed = false
+	root.push_input(snip, true)
+	var pointer := InputEventMouseMotion.new()
+	pointer.position = Vector2(230, 210) * ratio
+	root.push_input(pointer, true)
+	await process_frame
+	var initial: Transform2D = start.artwork_pose
+	for frame in 8:
+		live._update_pose(0.05)
+	var pose: Transform2D = start.artwork_pose
+	check(not initial.is_equal_approx(pose) and start.is_hovered(), "Start ticket moves when hovered")
+	var tip := (pose * Vector2(230, 110)) * ratio - start.position
+	check(start._has_point(tip), "The lifted edge of the ticket remains clickable")
+	var space := InputEventKey.new()
+	space.keycode = KEY_SPACE
+	space.pressed = true
+	root.push_input(space, true)
+	check(cover.visible and not live.visible and not start._has_point(tip), "Holding space restores the printed cover and original hit area")
+	space = space.duplicate()
+	space.pressed = false
+	root.push_input(space, true)
+	check(live.visible and not cover.visible and start._has_point(tip), "Releasing space restores the moving hit area")
+
 func check_cover_feedback(menu: Control, resolution: Vector2i) -> void:
+	var live: Node2D = menu.get_node("CoverMotion")
+	# Compare the two button states at the same instant, without ambient paper drift.
+	live.set_process(false)
 	var settings: Button = menu.get_node("SettingsButton")
 	var motion := InputEventMouseMotion.new()
 	motion.position = settings.get_global_rect().get_center()
 	root.push_input(motion, true)
+	live._update_pose(0.0)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var hover := root.get_texture().get_image()
@@ -140,6 +181,7 @@ func check_cover_feedback(menu: Control, resolution: Vector2i) -> void:
 	press.position = motion.position
 	press.pressed = true
 	root.push_input(press, true)
+	live._update_pose(0.0)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var held := root.get_texture().get_image()
@@ -150,6 +192,7 @@ func check_cover_feedback(menu: Control, resolution: Vector2i) -> void:
 	check(menu.get_node_or_null("MenuSheet") == null, "Press feedback appears before the button action")
 	if "--capture" in OS.get_cmdline_user_args() and resolution.x == 1920:
 		held.save_png("user://cover-pressed.png")
+	live.set_process(true)
 	# Drag off the tag and release: no activation and no stuck pressed state.
 	motion.position = Vector2(600, 240)
 	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
