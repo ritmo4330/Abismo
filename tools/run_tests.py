@@ -23,6 +23,7 @@ EXTRA = {
     ],
     "runtime_routes": ["--route=calm", "--route=godslayer", "--route=clear"],
     "source_fidelity": ["--part=preprocess"],
+    "static_progression": ["--study", "--corridor"],
 }
 ERROR = re.compile(r"SCRIPT ERROR:|ERROR:|FAIL:|There was an error|failures=[1-9]")
 SHUTDOWN = re.compile(r"^ERROR: \d+ resources still in use at exit ")
@@ -30,7 +31,7 @@ SHUTDOWN = re.compile(r"^ERROR: \d+ resources still in use at exit ")
 
 def run_case(engine, scripts, case):
     name, argument = case
-    label = name + ("_" + argument.partition("=")[2] if argument else "")
+    label = name + ("_" + argument.removeprefix("--").split("=")[-1] if argument else "")
     log = LOGS / (label + ".log")
     command = [engine, "--path", str(ROOT)]
     if name == "folio_ui":

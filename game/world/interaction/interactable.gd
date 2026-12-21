@@ -39,10 +39,7 @@ func _input_event(viewport: Node, event: InputEvent, _shape_idx: int) -> void:
 		source_viewport.set_input_as_handled()
 	if InteractionFeedback != null:
 		InteractionFeedback.show_world_interaction(self)
-	var player: Player = null
-	if SceneManager != null:
-		player = SceneManager.current_player as Player
-	interact(player)
+	interact(SceneManager.current_player)
 
 
 func _on_mouse_entered() -> void:
@@ -61,19 +58,7 @@ func _on_mouse_exited() -> void:
 
 
 func _point_click_enabled() -> bool:
-	if FlowManager != null and not FlowManager.is_free_investigation_active():
-		return false
-	if SceneManager == null or not SceneManager.has_method("is_static_presentation_mode"):
-		return false
-	if not SceneManager.is_static_presentation_mode():
-		return false
-	if SceneManager.is_transitioning:
-		return false
-	if SceneManager.current_room != null and SceneManager.current_room.has_method("configure_presentation_camera"):
-		return false
-	if GameManager != null and GameManager.current_state != GameManager.GameState.IN_GAME:
-		return false
-	return true
+	return FlowManager.is_free_investigation_active()
 
 
 func _is_point_click(event: InputEvent) -> bool:

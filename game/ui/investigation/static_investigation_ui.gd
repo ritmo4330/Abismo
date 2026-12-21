@@ -130,7 +130,7 @@ func _refresh_actions() -> void:
 		_navigation_panel.show()
 		call_deferred("_position_navigation_panel")
 		return
-	if not _current_room.has_method("setup_camera_limits") or _current_room.has_method("configure_presentation_camera"):
+	if not SceneManager.is_investigation_room(_current_room):
 		_navigation_panel.visible = false
 		return
 	var art: Node = _current_room.get_node_or_null("StaticRoomArt")
@@ -340,5 +340,5 @@ func _on_action_pressed(action: Node) -> void:
 	if InteractionFeedback != null and action is Node2D:
 		InteractionFeedback.show_world_interaction(action as Node2D)
 	if action.has_method("interact"):
-		action.call("interact", SceneManager.current_player as Player)
+		action.call("interact", SceneManager.current_player)
 	call_deferred("_refresh_navigation")

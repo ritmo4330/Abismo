@@ -212,10 +212,7 @@ func is_player_interface_available() -> bool:
 
 
 func is_story_presentation_active() -> bool:
-	if not is_instance_valid(SceneManager.current_room):
-		return true
-	var room: Node = SceneManager.current_room
-	if room == null or not room.has_method("setup_camera_limits") or room.has_method("configure_presentation_camera"):
+	if not SceneManager.is_investigation_room(SceneManager.current_room):
 		return true
 	if SceneManager.is_transitioning or Dialogic.current_timeline != null:
 		return true

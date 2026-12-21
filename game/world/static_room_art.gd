@@ -294,7 +294,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not FlowManager.is_current_room_exit_blocked():
 				set_view(view_id)
 		else:
-			item.interact(SceneManager.current_player as Player)
+			item.interact(SceneManager.current_player)
 
 
 func _clear_hover() -> void:

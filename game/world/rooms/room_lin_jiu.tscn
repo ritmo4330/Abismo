@@ -12,7 +12,6 @@ script = ExtResource("1_4ftjg")
 room_id = "room_lin_jiu"
 camera_bounds = Rect2(0, 0, 1465.5, 1354)
 player_spawn_scale = Vector2(2.25, 2.25)
-player_speed_scale = 1.5
 npc_spawn_scale = Vector2(4.5, 4.5)
 debug_step_id = "ch1_4_first_search"
 
