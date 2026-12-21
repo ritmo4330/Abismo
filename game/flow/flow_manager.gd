@@ -40,18 +40,12 @@ func _ready() -> void:
 	_scene_navigator.setup(self)
 	_reset_npc_locations_for_current_step()
 
-	if not EventBus.flow_signal_requested.is_connected(_on_flow_signal_requested):
-		EventBus.flow_signal_requested.connect(_on_flow_signal_requested)
-	if not EventBus.room_loaded.is_connected(_on_room_loaded):
-		EventBus.room_loaded.connect(_on_room_loaded)
-	if not EventBus.room_presented.is_connected(_on_room_presented):
-		EventBus.room_presented.connect(_on_room_presented)
-	if not EventBus.dialogue_finished.is_connected(_on_dialogue_finished):
-		EventBus.dialogue_finished.connect(_on_dialogue_finished)
-	if DataManager != null and not DataManager.clue_updated.is_connected(_on_clue_updated):
-		DataManager.clue_updated.connect(_on_clue_updated)
-	if DataManager != null and not DataManager.suspicion_updated.is_connected(_on_suspicion_updated):
-		DataManager.suspicion_updated.connect(_on_suspicion_updated)
+	EventBus.flow_signal_requested.connect(_on_flow_signal_requested)
+	EventBus.room_loaded.connect(on_room_loaded)
+	EventBus.room_presented.connect(on_room_presented)
+	EventBus.dialogue_finished.connect(_on_dialogue_finished)
+	DataManager.clue_updated.connect(_on_clue_updated)
+	DataManager.suspicion_updated.connect(_on_suspicion_updated)
 
 
 func reset_gameplay_runtime() -> void:
@@ -87,26 +81,22 @@ func apply_flow_state(
 	if chapter_id.is_empty() or step_id.is_empty():
 		return
 	_state.apply(chapter_id, step_id, room_id, private_chat_target)
-	_sync_dialogic_stage_gates()
-	_reset_npc_locations_for_current_step()
-	_sync_bgm_for_step(step_id)
-	_refresh_current_room_actors()
-	_refresh_initial_search_finished()
-	_refresh_second_search_finished()
-	_refresh_third_search_finished()
+	_apply_step()
 
 
 func advance_to_step(step_id: String) -> void:
 	if step_id.is_empty():
 		return
 	_state.step_id = step_id
+	_apply_step()
+
+
+func _apply_step() -> void:
 	_sync_dialogic_stage_gates()
 	_reset_npc_locations_for_current_step()
-	_sync_bgm_for_step(step_id)
+	_sync_bgm_for_step(get_current_step_id())
 	_refresh_current_room_actors()
-	_refresh_initial_search_finished()
-	_refresh_second_search_finished()
-	_refresh_third_search_finished()
+	_refresh_search_progress()
 
 
 func get_state() -> RefCounted:
@@ -137,7 +127,6 @@ func load_runtime_state(data: Dictionary) -> void:
 	_normalize_loaded_npc_locations()
 
 	_sync_bgm_for_step(get_current_step_id())
-	_sync_dialogic_stage_gates()
 	refresh_derived_progress()
 
 
@@ -175,9 +164,7 @@ func start_debug_standalone_room(config: Dictionary) -> void:
 	set_pending_auto_timeline(String(state.get("pending_auto_timeline", "")))
 	_scene_navigator.set_pending_standalone_spawn_point(String(state.get("pending_standalone_spawn_point", "")))
 	_scene_navigator.mark_standalone_debug_flow_active()
-	_refresh_initial_search_finished()
-	_refresh_second_search_finished()
-	_refresh_third_search_finished()
+	_refresh_search_progress()
 	_sync_bgm_for_step(get_current_step_id())
 
 
@@ -404,16 +391,15 @@ func set_current_ch0_campfire_lit(is_lit: bool) -> void:
 
 
 func refresh_initial_search_finished() -> void:
-	_refresh_initial_search_finished()
+	if get_current_step_id() == FlowSteps.CH1_FIRST_SEARCH:
+		_refresh_search_progress()
 
 
 func refresh_derived_progress() -> void:
 	_sync_source_evidence()
 	sync_source_plot()
 	_sync_dialogic_stage_gates()
-	_refresh_initial_search_finished()
-	_refresh_second_search_finished()
-	_refresh_third_search_finished()
+	_refresh_search_progress()
 	_reconcile_milestone_suspicions()
 	_refresh_nightmare_resolution_flags()
 	_refresh_current_content_completion()
@@ -451,13 +437,9 @@ func developer_skip_current_reasoning() -> bool:
 
 func on_room_loaded(room: Node2D, room_id: String) -> void:
 	_current_room = room
-	_room_actor_spawner.set_current_room(room)
 	_state.room_id = room_id
-	setup_room_actors(room)
-	_setup_current_room_clues()
-	_refresh_initial_search_finished()
-	_refresh_second_search_finished()
-	_refresh_third_search_finished()
+	_refresh_current_room_actors()
+	_refresh_search_progress()
 
 
 func on_room_presented(_room: Node2D, room_id: String) -> void:
@@ -495,9 +477,7 @@ func setup_room_actors(room: Node2D) -> void:
 
 func _on_clue_updated(clue_id: String) -> void:
 	_sync_source_evidence()
-	_refresh_initial_search_finished()
-	_refresh_second_search_finished()
-	_refresh_third_search_finished()
+	_refresh_search_progress()
 	if clue_id == "2_missing_body" and DataManager != null:
 		DataManager.add_suspicion("1_suspicion_missing_body", "clue", clue_id)
 
@@ -579,47 +559,16 @@ func _sync_bgm_for_step(step_id: String) -> void:
 
 
 func _refresh_current_room_actors() -> void:
-	if _current_room == null or get_current_room_id().is_empty():
+	if not is_instance_valid(_current_room) or get_current_room_id().is_empty():
 		return
 	setup_room_actors(_current_room)
-	_setup_current_room_clues()
-
-
-func _setup_current_room_clues() -> void:
-	if _current_room == null or get_current_room_id().is_empty():
-		return
-	if CluePlacementManager == null or not CluePlacementManager.has_method("setup_room_clues"):
-		return
 	CluePlacementManager.setup_room_clues(_current_room, get_current_room_id())
 
 
-func _refresh_initial_search_finished() -> void:
-	var definition: RefCounted = _get_current_definition()
-	if definition == null:
-		return
-	var result: Dictionary = _progress_rules.evaluate_initial_search_finished(
-		get_current_step_id(),
-		definition.initial_search_required_clues
-	)
-	if not bool(result.get("applies", false)):
-		return
-
-	var is_finished: bool = bool(result.get("finished", false))
-	var missing_clue_ids: Array[String] = []
-	for clue_id: Variant in result.get("missing_clue_ids", []):
-		missing_clue_ids.append(String(clue_id))
-	if bool(_dialogic_bridge.get_var(FlowDialogicVars.CH1_INITIAL_SEARCH_FINISHED, false)) == is_finished:
-		if not is_finished:
-			_progress_rules.log_initial_search_missing_clues(missing_clue_ids)
-		return
-
-	_dialogic_bridge.set_var(FlowDialogicVars.CH1_INITIAL_SEARCH_FINISHED, is_finished)
-	if is_finished:
-		_progress_rules.clear_initial_search_missing_log()
-		if ToastManager != null:
-			ToastManager.show_notice("二楼搜证完成：请与管家交谈", "task", 3.5)
-	else:
-		_progress_rules.log_initial_search_missing_clues(missing_clue_ids)
+func _refresh_search_progress() -> void:
+	var definition := _get_current_definition()
+	if definition != null:
+		_progress_rules.sync_search(get_current_step_id(), definition, _dialogic_bridge)
 
 
 func _normalize_loaded_npc_locations() -> void:
@@ -628,59 +577,6 @@ func _normalize_loaded_npc_locations() -> void:
 	if get_current_step_id() != FlowSteps.CH1_FIRST_SEARCH:
 		return
 	_npc_state.set_location(FlowNpcs.BUTLER, FlowRooms.FLOOR2, "Butler")
-
-
-func _refresh_second_search_finished() -> void:
-	var definition: RefCounted = _get_current_definition()
-	if definition == null:
-		return
-	var result: Dictionary = _progress_rules.evaluate_second_search_finished(
-		get_current_step_id(),
-		definition.second_search_required_clues
-	)
-	if not bool(result.get("applies", false)):
-		return
-
-	var is_finished: bool = bool(result.get("finished", false))
-	var missing_clue_ids: Array[String] = []
-	for clue_id: Variant in result.get("missing_clue_ids", []):
-		missing_clue_ids.append(String(clue_id))
-	if bool(_dialogic_bridge.get_var(FlowDialogicVars.CH1_SECOND_SEARCH_FINISHED, false)) == is_finished:
-		if not is_finished:
-			_progress_rules.log_second_search_missing_clues(missing_clue_ids)
-		return
-
-	_dialogic_bridge.set_var(FlowDialogicVars.CH1_SECOND_SEARCH_FINISHED, is_finished)
-	if is_finished:
-		_progress_rules.clear_second_search_missing_log()
-		if ToastManager != null:
-			ToastManager.show_notice("钟岳研究所调查完成", "task", 2.5)
-	else:
-		_progress_rules.log_second_search_missing_clues(missing_clue_ids)
-
-
-func _refresh_third_search_finished() -> void:
-	var definition: RefCounted = _get_current_definition()
-	if definition == null:
-		return
-	var result: Dictionary = _progress_rules.evaluate_third_search_finished(
-		get_current_step_id(), definition.third_search_required_clues
-	)
-	if not bool(result.get("applies", false)):
-		return
-	var is_finished: bool = bool(result.get("finished", false))
-	var missing_clue_ids: Array[String] = []
-	for clue_id: Variant in result.get("missing_clue_ids", []):
-		missing_clue_ids.append(String(clue_id))
-	if bool(_dialogic_bridge.get_var(FlowDialogicVars.CH2_THIRD_SEARCH_FINISHED, false)) == is_finished:
-		if not is_finished:
-			_progress_rules.log_third_search_missing_clues(missing_clue_ids)
-		return
-	_dialogic_bridge.set_var(FlowDialogicVars.CH2_THIRD_SEARCH_FINISHED, is_finished)
-	if is_finished:
-		_progress_rules.clear_third_search_missing_log()
-	else:
-		_progress_rules.log_third_search_missing_clues(missing_clue_ids)
 
 
 func _refresh_nightmare_resolution_flags() -> void:
@@ -721,14 +617,6 @@ func _handle_flow_transition(source_id: String, transition: RefCounted) -> void:
 
 func _on_flow_signal_requested(event_id: String) -> void:
 	send_flow_event(event_id)
-
-
-func _on_room_loaded(room: Node2D, room_id: String) -> void:
-	on_room_loaded(room, room_id)
-
-
-func _on_room_presented(room: Node2D, room_id: String) -> void:
-	on_room_presented(room, room_id)
 
 
 func _on_dialogue_finished(_timeline_name: String) -> void:

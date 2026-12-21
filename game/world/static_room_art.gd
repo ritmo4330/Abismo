@@ -179,7 +179,7 @@ func configure_interactable(item: Interactable) -> void:
 		if child is CollisionShape2D:
 			var collision: CollisionShape2D = child as CollisionShape2D
 			var shape := RectangleShape2D.new()
-			shape.size = Vector2(maxf(float(data[2]) * CANVAS.x, 44), maxf(float(data[3]) * CANVAS.y, 44))
+			shape.size = size
 			collision.position = Vector2.ZERO
 			collision.shape = shape
 	if item.has_method("_refresh_highlight"):
@@ -251,11 +251,14 @@ func get_hotspot_items() -> Array[Interactable]:
 func pick_hotspot(world_position: Vector2) -> Interactable:
 	var best: Interactable = null
 	var best_priority: float = -INF
-	for item: Interactable in get_hotspot_items():
-		if item.is_queued_for_deletion() or not item.is_visible_in_tree():
-			continue
-		var rect: Rect2 = _hotspots[item.get_instance_id()]
+	# Mouse motion is frequent. Reject misses before resolving the node,
+	# without building a list of all live objects for every pointer event.
+	for instance_id: int in _hotspots:
+		var rect: Rect2 = _hotspots[instance_id]
 		if not rect.has_point(world_position):
+			continue
+		var item := instance_from_id(instance_id) as Interactable
+		if item == null or item.is_queued_for_deletion() or not item.is_visible_in_tree():
 			continue
 		var priority: float = 1000000.0 / maxf(rect.get_area(), 1.0)
 		if item is ClueItem:

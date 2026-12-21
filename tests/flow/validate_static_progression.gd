@@ -7,6 +7,7 @@ var _corridor_case: bool = false
 var _events: Array[String] = []
 var _initial_camera_x: float = 0.0
 var _max_camera_x: float = 0.0
+var _hall_line_started := false
 
 
 func _initialize() -> void:
@@ -27,6 +28,9 @@ func _boot() -> void:
 	root.add_child(host)
 	current_scene = host
 	bus.dialogue_finished.connect(_on_dialogue_finished)
+	# The first line comes after the asynchronous portrait load. Exiting on
+	# room_loaded can interrupt that load while Godot is shutting down.
+	root.get_node("Dialogic").Text.about_to_show_text.connect(_on_text)
 	if _corridor_case:
 		flow.apply_flow_state("ch1_snow_villa", "ch1_7_second_search")
 		manager.initialize(host, "res://content/chapters/ch1_snow_villa/scenes/ch1_lab_corridor_cutscene.tscn", "InitialSpawn")
@@ -66,7 +70,7 @@ func _process(delta: float) -> bool:
 		var camera: Camera2D = manager.current_room.get_node_or_null("StaticPresentationCamera")
 		if camera != null:
 			_max_camera_x = maxf(_max_camera_x, camera.position.x)
-		if root.get_node("FlowManager").get_current_room_id() == "hall" and not manager.is_transitioning:
+		if _hall_line_started and not manager.is_transitioning:
 			var expected: Array[String] = ["0_2_snow_camp_arrival", "0_2_snow_path_interlude", "0_2_snow_path_arrival", "0_2_villa_gate_interlude", "0_2_villa_gate_arrival", "0_2_villa_gate_story", "0_2_villa_door_knock"]
 			assert(_events == expected, "Prologue sequence mismatch: %s" % str(_events))
 			assert(_max_camera_x > _initial_camera_x + 1500.0, "Camera did not pan across the snowfield")
@@ -76,6 +80,12 @@ func _process(delta: float) -> bool:
 		push_error("Static progression stalled: room=%s timelines=%s" % [root.get_node("FlowManager").get_current_room_id(), str(_events)])
 		quit(1)
 	return false
+
+
+func _on_text(_info: Dictionary) -> void:
+	var timeline: Resource = root.get_node("Dialogic").current_timeline
+	if timeline != null and timeline.resource_path.ends_with("/0_2_hall_arrival.dtl"):
+		_hall_line_started = root.get_node("FlowManager").get_current_room_id() == "hall"
 
 
 func _on_dialogue_finished(timeline_name: String) -> void:
