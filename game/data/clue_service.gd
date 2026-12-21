@@ -27,11 +27,7 @@ func discover_clue(clue_id: String, source_type: String = "scene", source_id: St
 	if has_clue(clue_id):
 		return false
 
-	_store.clue_states[clue_id] = ClueState.create_discovered(
-		source_type,
-		source_id,
-		_store.next_clue_discover_order()
-	)
+	_store.record_clue(clue_id, source_type, source_id)
 	clue_updated.emit(clue_id)
 	clue_discovered.emit(clue_id)
 	return true
@@ -58,58 +54,6 @@ func get_state(clue_id: String) -> ClueState:
 	if clue_id.is_empty() or not _store.clue_states.has(clue_id):
 		return null
 	return _store.clue_states[clue_id].duplicate_state()
-
-
-func get_discovered_clue_ids(_sort_mode: String = "discover") -> PackedStringArray:
-	var ordered_pairs: Array[Dictionary] = []
-	for clue_id: String in _store.clue_states.keys():
-		var state: ClueState = _store.clue_states[clue_id]
-		if not state.discovered:
-			continue
-		ordered_pairs.append({
-			"id": clue_id,
-			"order": state.discover_order,
-		})
-
-	ordered_pairs.sort_custom(_sort_by_order)
-
-	var result: PackedStringArray = PackedStringArray()
-	for pair: Dictionary in ordered_pairs:
-		result.append(String(pair.get("id", "")))
-	return result
-
-
-func get_clues_by_category_path(path: PackedStringArray) -> PackedStringArray:
-	if path.is_empty():
-		return PackedStringArray()
-
-	var result: PackedStringArray = PackedStringArray()
-	for clue_id: String in get_discovered_clue_ids():
-		var clue_def: ClueData = _registry.get_clue_def(clue_id)
-		if clue_def == null:
-			continue
-		if _packed_string_array_equals(clue_def.category_path, path):
-			result.append(clue_id)
-	return result
-
-
-func get_clues_by_tag(tag: String) -> PackedStringArray:
-	if tag.is_empty():
-		return PackedStringArray()
-
-	var result: PackedStringArray = PackedStringArray()
-	for clue_id: String in get_discovered_clue_ids():
-		var clue_def: ClueData = _registry.get_clue_def(clue_id)
-		if clue_def != null and clue_def.tags.has(tag):
-			result.append(clue_id)
-	return result
-
-
-func get_parent_clue_id(clue_id: String) -> String:
-	var clue_def: ClueData = _registry.get_clue_def(clue_id)
-	if clue_def == null:
-		return ""
-	return clue_def.parent_clue_id
 
 
 func get_child_clue_ids(clue_id: String) -> PackedStringArray:
@@ -141,26 +85,9 @@ func unlock_deep_clues(parent_clue_id: String) -> PackedStringArray:
 		if not _registry.has_clue_def(child_id):
 			push_error("ClueService.unlock_deep_clues(): child clue id '%s' has no registered ClueData." % child_id)
 			continue
-		_store.clue_states[child_id] = ClueState.create_discovered(
-			"scene",
-			parent_clue_id,
-			_store.next_clue_discover_order()
-		)
+		_store.record_clue(child_id, "scene", parent_clue_id)
 		newly_discovered_child_ids.append(child_id)
 
 	clue_updated.emit(parent_clue_id)
 	deep_clues_unlocked.emit(parent_clue_id, newly_discovered_child_ids)
 	return newly_discovered_child_ids
-
-
-func _packed_string_array_equals(left: PackedStringArray, right: PackedStringArray) -> bool:
-	if left.size() != right.size():
-		return false
-	for i: int in left.size():
-		if left[i] != right[i]:
-			return false
-	return true
-
-
-func _sort_by_order(a: Dictionary, b: Dictionary) -> bool:
-	return int(a.get("order", 0)) < int(b.get("order", 0))

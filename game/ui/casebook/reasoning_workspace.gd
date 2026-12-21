@@ -355,7 +355,7 @@ func _rebuild_evidence() -> void:
 	var first_item: TreeItem
 	var query := search.text.strip_edges().to_lower()
 	var total := 0
-	for id: String in DataManager.get_discovered_clue_ids("discover"):
+	for id: String in DataManager.get_discovered_clue_ids():
 		var definition := DataManager.get_clue_def(id)
 		if definition == null:
 			continue

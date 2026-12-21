@@ -37,7 +37,7 @@ func refresh() -> void:
 	_ids.clear()
 	selector.clear()
 	var manual: Node = host.get_tree().current_scene.get_node_or_null("SuspicionPanel")
-	for id: String in DataManager.get_discovered_suspicion_ids("discover"):
+	for id: String in DataManager.get_discovered_suspicion_ids():
 		if not preload("res://game/ui/casebook/casebook_cases.gd").visible_now(id) and (manual == null or id != String(manual._locked_suspicion_id)): continue
 		if manual != null and manual._is_locked_and_unresolved() and id != String(manual._locked_suspicion_id): continue
 		var definition: Resource = DataManager.get_suspicion_def(id)
