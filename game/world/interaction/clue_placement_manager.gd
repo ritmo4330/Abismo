@@ -10,9 +10,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_register_all_placements()
 
-	if not EventBus.room_loaded.is_connected(_on_room_loaded):
-		EventBus.room_loaded.connect(_on_room_loaded)
-
 
 func register_placement(placement: CluePlacementData) -> void:
 	if placement == null:
@@ -30,6 +27,10 @@ func register_placement(placement: CluePlacementData) -> void:
 		push_warning("CluePlacementManager.register_placement(): spawn_name is empty for '%s'." % placement.placement_id)
 		return
 
+	if not DataManager.has_clue_def(placement.clue_id):
+		push_error("Missing clue '%s' for placement '%s'." % [placement.clue_id, placement.placement_id])
+		return
+
 	if not placements_by_room_id.has(placement.room_id):
 		placements_by_room_id[placement.room_id] = []
 	placements_by_room_id[placement.room_id].append(placement)
@@ -43,17 +44,10 @@ func setup_room_clues(room: Node2D, room_id: String) -> void:
 	_clear_dynamic_clues(dynamic_root)
 
 	var placements: Array = placements_by_room_id.get(room_id, [])
-	for placement_value: Variant in placements:
-		if not (placement_value is CluePlacementData):
-			continue
-		var placement: CluePlacementData = placement_value as CluePlacementData
+	for placement: CluePlacementData in placements:
 		if not _is_placement_available(placement, room_id):
 			continue
-		_spawn_clue_item(placement, room)
-
-
-func _on_room_loaded(room: Node2D, room_id: String) -> void:
-	setup_room_clues(room, room_id)
+		_spawn_clue_item(placement, room, dynamic_root)
 
 
 func _register_all_placements() -> void:
@@ -93,10 +87,9 @@ func _is_placement_available(placement: CluePlacementData, room_id: String) -> b
 	return true
 
 
-func _spawn_clue_item(placement: CluePlacementData, room: Node2D) -> void:
+func _spawn_clue_item(placement: CluePlacementData, room: Node2D, dynamic_root: Node2D) -> void:
 	var spawn_point: Marker2D = _get_clue_spawn_point(room, placement.spawn_name)
-	var dynamic_root: Node2D = _get_or_create_dynamic_clues_root(room)
-	if (spawn_point == null and not placement.static_hotspot.has_area()) or dynamic_root == null:
+	if spawn_point == null and not placement.static_hotspot.has_area():
 		push_warning("CluePlacementManager: missing clue spawn '%s' in room '%s'." % [placement.spawn_name, placement.room_id])
 		return
 
@@ -116,7 +109,6 @@ func _spawn_clue_item(placement: CluePlacementData, room: Node2D) -> void:
 
 	clue_item.name = "Clue_%s" % placement.placement_id
 	clue_item.clue_id = placement.clue_id
-	clue_item.clue_def = _get_clue_def(placement.clue_id)
 	clue_item.interact_id = _resolve_interact_id(placement)
 	clue_item.source_id = _resolve_source_id(placement)
 	clue_item.prompt_offset = placement.prompt_offset
@@ -130,16 +122,6 @@ func _spawn_clue_item(placement: CluePlacementData, room: Node2D) -> void:
 	dynamic_root.add_child(clue_item)
 	clue_item.global_position = spawn_point.global_position if spawn_point != null else room.global_position
 	SceneManager.configure_static_interactable(clue_item)
-
-
-func _get_clue_def(clue_id: String) -> ClueData:
-	if clue_id.is_empty():
-		return null
-	var clue_def: ClueData = DataManager.get_clue_def(clue_id)
-	if clue_def != null:
-		return clue_def
-	push_warning("CluePlacementManager: clue id '%s' has no registered ClueData." % clue_id)
-	return null
 
 
 func _resolve_interact_id(placement: CluePlacementData) -> String:

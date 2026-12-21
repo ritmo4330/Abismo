@@ -3,10 +3,11 @@ extends RefCounted
 # Build the atlas from actual scene exits. Plot-signal doors are deliberately
 # excluded: the map must never bypass a butler conversation or a chapter gate.
 const ROOM_IDS := ["hall", "floor2", "zou_lang", "can_ting", "flower_sea", "hui_ke_ting", "shu_fang", "room_lin_jiu", "room_mu_zhi", "room_zhou_chong_an", "room_wu_ting_xiang", "room_zhong_qi", "room_meta"]
+const ALIASES := {"ch1_study": "shu_fang", "ch1_crime_scene_lin_room": "room_lin_jiu"}
 static var _graph: Dictionary = {}
 
 static func canonical(id: String) -> String:
-	return {"ch1_study": "shu_fang", "ch1_crime_scene_lin_room": "room_lin_jiu"}.get(id, id)
+	return ALIASES.get(id, id)
 
 static func _resolve(path: String) -> String:
 	return ResourceUID.get_id_path(ResourceUID.text_to_id(path)) if path.begins_with("uid://") else path
@@ -36,20 +37,16 @@ static func reachable(origin: String) -> Dictionary:
 	var routes: Dictionary = {}
 	if not ROOM_IDS.has(origin): return routes
 	var queue: Array[String] = [origin]
-	var visited: Dictionary = {origin: []}
+	var exits := graph()
 	while not queue.is_empty():
 		var id: String = queue.pop_front()
-		for edge: Dictionary in graph().get(id, []):
+		for edge: Dictionary in exits.get(id, []):
+			if edge.id == origin or routes.has(edge.id): continue
 			if edge.id == "flower_sea" and not preload("res://game/world/interaction/dining_backdoor_rules.gd").can_enter(): continue
 			if not edge.flag.is_empty() and not DataManager.has_flag(edge.flag): continue
-			if visited.has(edge.id): continue
-			var route: Array = visited[id].duplicate()
-			route.append(edge)
-			visited[edge.id] = route
+			# Direct travel uses the last entrance on the first available path.
+			routes[edge.id] = {"path": edge.path, "spawn": edge.spawn}
 			queue.append(edge.id)
-			var destination: Dictionary = edge.duplicate()
-			destination["route"] = route
-			routes[edge.id] = destination
 	return routes
 
 static func travel(destination: String) -> bool:

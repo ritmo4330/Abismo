@@ -70,24 +70,12 @@ func register_clue_def(clue_def: ClueData) -> void:
 	_registry.register_clue_def(clue_def)
 
 
-func register_clue_defs(clue_def_list: Array[ClueData]) -> void:
-	_registry.register_clue_defs(clue_def_list)
-
-
 func has_clue_def(clue_id: String) -> bool:
 	return _registry.has_clue_def(clue_id)
 
 
 func get_clue_def(clue_id: String) -> ClueData:
 	return _registry.get_clue_def(clue_id)
-
-
-func register_suspicion_def(suspicion_def: SuspicionData) -> void:
-	_registry.register_suspicion_def(suspicion_def)
-
-
-func register_suspicion_defs(suspicion_def_list: Array[SuspicionData]) -> void:
-	_registry.register_suspicion_defs(suspicion_def_list)
 
 
 func has_suspicion_def(suspicion_id: String) -> bool:
@@ -126,24 +114,8 @@ func get_clue_state(clue_id: String) -> ClueState:
 	return _clues.get_state(clue_id)
 
 
-func get_discovered_clue_ids(sort_mode: String = "discover") -> PackedStringArray:
-	return _clues.get_discovered_clue_ids(sort_mode)
-
-
-func get_discovered_clues() -> PackedStringArray:
-	return get_discovered_clue_ids()
-
-
-func get_clues_by_category_path(path: PackedStringArray) -> PackedStringArray:
-	return _clues.get_clues_by_category_path(path)
-
-
-func get_clues_by_tag(tag: String) -> PackedStringArray:
-	return _clues.get_clues_by_tag(tag)
-
-
-func get_parent_clue_id(clue_id: String) -> String:
-	return _clues.get_parent_clue_id(clue_id)
+func get_discovered_clue_ids() -> PackedStringArray:
+	return _store.discovered_clues()
 
 
 func get_child_clue_ids(clue_id: String) -> PackedStringArray:
@@ -156,13 +128,6 @@ func is_deep_unlocked(parent_clue_id: String) -> bool:
 
 func unlock_deep_clues(parent_clue_id: String) -> PackedStringArray:
 	return _clues.unlock_deep_clues(parent_clue_id)
-
-
-func mark_deep_unlocked(parent_clue_id: String) -> bool:
-	if parent_clue_id.is_empty() or not has_clue(parent_clue_id) or is_deep_unlocked(parent_clue_id):
-		return false
-	unlock_deep_clues(parent_clue_id)
-	return is_deep_unlocked(parent_clue_id)
 
 
 func discover_suspicion(suspicion_id: String, source_type: String = "dialogue", source_id: String = "") -> bool:
@@ -181,12 +146,8 @@ func get_suspicion_state(suspicion_id: String) -> SuspicionState:
 	return _suspicions.get_state(suspicion_id)
 
 
-func get_discovered_suspicion_ids(sort_mode: String = "discover") -> PackedStringArray:
-	return _suspicions.get_discovered_suspicion_ids(sort_mode)
-
-
-func get_all_suspicions() -> PackedStringArray:
-	return get_discovered_suspicion_ids()
+func get_discovered_suspicion_ids() -> PackedStringArray:
+	return _store.discovered_suspicions()
 
 
 func is_suspicion_resolved(suspicion_id: String) -> bool:
@@ -218,10 +179,6 @@ func has_flag(flag_id: String) -> bool:
 
 func set_world_flag(flag_id: String, value: bool = true) -> void:
 	set_flag(flag_id, value)
-
-
-func get_world_flag(flag_id: String) -> bool:
-	return has_flag(flag_id)
 
 
 func change_affinity(npc_id: String, delta: int) -> int:
@@ -256,32 +213,10 @@ func get_affinity_stage(npc_id: String) -> String:
 	return AFFINITY_STAGE_TRUSTED
 
 
-func validate_content() -> Array[String]:
-	return _registry.validate_references()
-
-
 func _connect_service_signals() -> void:
-	if not _clues.clue_updated.is_connected(_on_clue_updated):
-		_clues.clue_updated.connect(_on_clue_updated)
-	if not _clues.clue_discovered.is_connected(_notices.on_clue_discovered):
-		_clues.clue_discovered.connect(_notices.on_clue_discovered)
-	if not _clues.deep_clues_unlocked.is_connected(_notices.on_deep_clues_unlocked):
-		_clues.deep_clues_unlocked.connect(_notices.on_deep_clues_unlocked)
-	if not _suspicions.suspicion_updated.is_connected(_on_suspicion_updated):
-		_suspicions.suspicion_updated.connect(_on_suspicion_updated)
-	if not _suspicions.suspicion_discovered.is_connected(_notices.on_suspicion_discovered):
-		_suspicions.suspicion_discovered.connect(_notices.on_suspicion_discovered)
-	if not _notices.notice_requested.is_connected(_on_notice_requested):
-		_notices.notice_requested.connect(_on_notice_requested)
-
-
-func _on_clue_updated(clue_id: String) -> void:
-	clue_updated.emit(clue_id)
-
-
-func _on_suspicion_updated(suspicion_id: String) -> void:
-	suspicion_updated.emit(suspicion_id)
-
-
-func _on_notice_requested(message: String, notice_type: String) -> void:
-	ui_notice_requested.emit(message, notice_type)
+	_clues.clue_updated.connect(clue_updated.emit)
+	_clues.clue_discovered.connect(_notices.on_clue_discovered)
+	_clues.deep_clues_unlocked.connect(_notices.on_deep_clues_unlocked)
+	_suspicions.suspicion_updated.connect(suspicion_updated.emit)
+	_suspicions.suspicion_discovered.connect(_notices.on_suspicion_discovered)
+	_notices.notice_requested.connect(ui_notice_requested.emit)

@@ -27,7 +27,6 @@ var _navigation_row: HFlowContainer = null
 var _npc_row: HFlowContainer = null
 var _room_name_label: Label = null
 var _current_room: Node2D = null
-var _target_name_cache: Dictionary = {}
 var _portrait_regions: Dictionary = {}
 var _last_step_id: String = ""
 var _casebook: Control
@@ -53,8 +52,6 @@ func _build_interface() -> void:
 	_casebook = load("res://game/ui/casebook/casebook_hub.gd").new()
 	add_child(_casebook)
 	_casebook.build(self)
-
-
 
 
 func _on_room_loaded(room: Node2D, room_id: String) -> void:
@@ -97,14 +94,24 @@ func _on_viewport_size_changed() -> void:
 	call_deferred("_position_navigation_panel")
 
 
-func _refresh_navigation() -> void:
-	if _casebook.map_open: return
+func _refresh_navigation() -> Array[Door]:
+	if _casebook.map_open:
+		return []
 	_last_step_id = FlowManager.get_current_step_id()
-	_refresh_actions()
+	var areas: Array[Node] = []
+	var doors: Array[Door] = []
+	if SceneManager.is_investigation_room(_current_room):
+		areas = _current_room.find_children("*", "Area2D", true, false)
+		if _last_step_id not in ["ch1_1_study_wake", "ch1_1_study_free_investigation", "ch1_1_puzzle"]:
+			for node: Node in areas:
+				if node is Door and node.is_visible_in_tree() and String(node.get_meta("static_art_view", "")).is_empty():
+					doors.append(node)
+	_refresh_actions(areas, doors)
 	_casebook.refresh()
+	return doors
 
 
-func _refresh_actions() -> void:
+func _refresh_actions(areas: Array[Node], doors: Array[Door]) -> void:
 	if _navigation_row == null:
 		return
 	for child: Node in _navigation_row.get_children():
@@ -130,16 +137,17 @@ func _refresh_actions() -> void:
 		_navigation_panel.show()
 		call_deferred("_position_navigation_panel")
 		return
-	if not _current_room.has_method("setup_camera_limits") or _current_room.has_method("configure_presentation_camera"):
+	if not SceneManager.is_investigation_room(_current_room):
 		_navigation_panel.visible = false
 		return
 	var art: Node = _current_room.get_node_or_null("StaticRoomArt")
+	var main_view := art == null or String(art.get("current_view")) in ["", "hall", "villa"]
 	if art != null:
 		var view_name: String = String(art.call("get_view_name"))
 		if not view_name.is_empty():
 			_room_name_label.text = view_name
-		if String(art.get("current_view")) in ["", "hall", "villa"]:
-			for node: Node in _current_room.find_children("*", "Area2D", true, false):
+		if main_view:
+			for node: Node in areas:
 				if node is NpcDialogue:
 					_add_npc_button(node as NpcDialogue)
 		if FlowManager.get_current_step_id() != "ch1_3_intro_hall":
@@ -154,20 +162,13 @@ func _refresh_actions() -> void:
 				button.pressed.connect(_on_view_pressed.bind(view_id))
 				_navigation_row.add_child(button)
 
-	var seen_actions: Dictionary = {}
-	var next_timeline_trigger: Ch0TimelineTrigger = _find_next_timeline_trigger()
-	for node: Node in _current_room.find_children("*", "Area2D", true, false):
-		if art != null and String(art.get("current_view")) not in ["", "hall", "villa"]:
-			continue
-		if not _is_navigation_action(node):
-			continue
-		if node is Ch0TimelineTrigger and node != next_timeline_trigger:
-			continue
-		var action_key: String = _get_action_key(node)
-		if action_key.is_empty() or seen_actions.has(action_key):
-			continue
-		seen_actions[action_key] = true
-		_add_navigation_button(node)
+	if main_view:
+		var seen: Dictionary = {}
+		for door: Door in doors:
+			if seen.has(door.target_scene_path):
+				continue
+			seen[door.target_scene_path] = true
+			_add_navigation_button(door)
 
 	_npc_row.visible = _npc_row.get_child_count() > 0
 	_navigation_panel.visible = _navigation_row.get_child_count() > 0 or _npc_row.visible
@@ -177,8 +178,6 @@ func _refresh_actions() -> void:
 
 func _position_navigation_panel() -> void:
 	_casebook._layout()
-
-
 
 
 func _on_view_pressed(view_id: String) -> void:
@@ -206,8 +205,6 @@ func _on_manual_pressed() -> void:
 
 
 func _add_npc_button(npc: NpcDialogue) -> void:
-	var names: Dictionary = {"butler": "管家", "meta": "梅塔", "mu": "穆执", "zhou": "周崇安", "lin": "林玖", "wu": "乌停湘", "zhong": "钟歧"}
-	var intro_ids: Dictionary = {"mu": "Mu", "zhou": "Zhou", "lin": "Lin", "wu": "Wu", "zhong": "Zhong"}
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(552, 62)
 	preload("res://game/ui/theme/investigation_print.gd").index_button(button)
@@ -247,54 +244,11 @@ func _add_npc_button(npc: NpcDialogue) -> void:
 	var label := Label.new()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", 26)
-	var intro_id: String = String(intro_ids.get(npc.npc_id, ""))
-	var known: bool = intro_id.is_empty() or bool(FlowManager.get_dialogic_var("Ch1.NPCIntro.%s.Introed" % intro_id, false))
-	label.text = String(names.get(npc.npc_id, "？？？")) if known else "？？？"
+	label.text = _casebook.character_label(npc.npc_id)
 	content.add_child(label)
 
 
-func _find_next_timeline_trigger() -> Ch0TimelineTrigger:
-	var result: Ch0TimelineTrigger = null
-	for node: Node in _current_room.find_children("*", "Area2D", true, false):
-		if not (node is Ch0TimelineTrigger):
-			continue
-		if not _is_navigation_action(node):
-			continue
-		var trigger: Ch0TimelineTrigger = node as Ch0TimelineTrigger
-		if result == null or trigger.global_position.x < result.global_position.x:
-			result = trigger
-	return result
-
-
-func _is_navigation_action(node: Node) -> bool:
-	if node is Door or node is Passage or node is Ch0SceneDoor:
-		if FlowManager.get_current_step_id() in ["ch1_1_study_wake", "ch1_1_study_free_investigation", "ch1_1_puzzle"]:
-			return false
-		if not String(node.get_meta("static_art_view", "")).is_empty():
-			return false
-		if node is CanvasItem and not (node as CanvasItem).is_visible_in_tree():
-			return false
-		return true
-	if node is Ch0TimelineTrigger:
-		var trigger: Ch0TimelineTrigger = node as Ch0TimelineTrigger
-		if trigger.one_shot and trigger._has_triggered:
-			return false
-		if not trigger.played_flag.is_empty() and DataManager.has_flag(trigger.played_flag):
-			return false
-		return true
-	return false
-
-
-func _get_action_key(node: Node) -> String:
-	if node is Ch0TimelineTrigger:
-		return "timeline:%s" % (node as Ch0TimelineTrigger).timeline_name
-	var target_path: Variant = node.get("target_scene_path")
-	if target_path == null:
-		return node.get_path()
-	return "scene:%s" % String(target_path)
-
-
-func _add_navigation_button(action: Node) -> void:
+func _add_navigation_button(action: Door) -> void:
 	var button := Button.new()
 	button.text = _get_action_label(action)
 	button.custom_minimum_size = Vector2(148.0, 48.0)
@@ -306,39 +260,17 @@ func _add_navigation_button(action: Node) -> void:
 	_navigation_row.add_child(button)
 
 
-func _get_action_label(action: Node) -> String:
+func _get_action_label(action: Door) -> String:
 	if action.name == "DiningBackdoor": return "餐厅后门"
-	if action is Door and action.flow_signal_name == "exit_second_search":
+	if action.flow_signal_name == "exit_second_search":
 		return "调查完成"
-	if action is Ch0TimelineTrigger:
-		return "继续"
-	var target_path_value: Variant = action.get("target_scene_path")
-	if target_path_value == null:
-		return "继续"
-	var target_path: String = String(target_path_value)
-	if _target_name_cache.has(target_path):
-		return String(_target_name_cache[target_path])
-
-	var resolved_path: String = target_path
-	if resolved_path.begins_with("uid://"):
-		resolved_path = ResourceUID.get_id_path(ResourceUID.text_to_id(resolved_path))
-	var display_name: String = String(ROOM_DISPLAY_NAMES.get(resolved_path.get_file().get_basename(), "继续"))
-	_target_name_cache[target_path] = display_name
-	return display_name
+	return String(ROOM_DISPLAY_NAMES.get(action.destination_id(), "继续"))
 
 
-func _on_action_pressed(action: Node) -> void:
+func _on_action_pressed(action: Interactable) -> void:
 	_casebook.close_map()
-	if action == null or not is_instance_valid(action):
+	if not is_instance_valid(action) or not FlowManager.is_free_investigation_active():
 		return
-	if GameManager != null and GameManager.current_state != GameManager.GameState.IN_GAME:
-		return
-	if SceneManager.is_transitioning:
-		return
-	if not FlowManager.is_free_investigation_active():
-		return
-	if InteractionFeedback != null and action is Node2D:
-		InteractionFeedback.show_world_interaction(action as Node2D)
-	if action.has_method("interact"):
-		action.call("interact", SceneManager.current_player as Player)
+	InteractionFeedback.show_world_interaction(action)
+	action.interact(SceneManager.current_player)
 	call_deferred("_refresh_navigation")

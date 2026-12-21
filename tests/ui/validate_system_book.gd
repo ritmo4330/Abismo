@@ -1,8 +1,5 @@
 extends SceneTree
 
-class Room extends Node2D:
-	func setup_camera_limits() -> void: pass
-
 var failures := 0
 
 func _initialize() -> void:
@@ -46,7 +43,7 @@ func run() -> void:
 	flow.set_dialogic_var("Ch1.NPCIntro.Mu.Introed", true)
 	flow.set_dialogic_var("Ch1.NPCIntro.Mu.Selected1", true)
 	menu.queue_free()
-	var host := Room.new()
+	var host: Node2D = load("res://game/world/room.gd").new()
 	root.get_node("SceneManager").current_room = host
 	root.add_child(host)
 	current_scene = host

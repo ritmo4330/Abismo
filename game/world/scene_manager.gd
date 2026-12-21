@@ -2,16 +2,14 @@ extends Node
 
 const DEFAULT_FIRST_LEVEL_PATH: String = "res://game/world/rooms/hall.tscn"
 const DEFAULT_PLAYER_SCENE_PATH: String = "res://game/actors/player/player.tscn"
-const STATIC_PRESENTATION_MODE: bool = true
 const StaticRoomArt = preload("res://game/world/static_room_art.gd")
 
 var level_container: Node2D = null
-var current_player: Node2D = null
+var current_player: Player = null
 var current_room: Node2D = null
 var is_transitioning: bool = false
 
 var _host_root: Node2D = null
-var _is_initialized: bool = false
 
 
 func _ready() -> void:
@@ -20,11 +18,15 @@ func _ready() -> void:
 
 
 func is_initialized() -> bool:
-	return _is_initialized
+	return is_instance_valid(_host_root)
 
 
 func is_static_presentation_mode() -> bool:
-	return STATIC_PRESENTATION_MODE
+	return true
+
+
+func is_investigation_room(room: Node) -> bool:
+	return is_instance_valid(room) and room.has_method("get_dynamic_actors_root") and not room.has_method("configure_presentation_camera")
 
 
 func get_current_room_scene_path() -> String:
@@ -50,14 +52,13 @@ func initialize(host_root: Node2D, first_level_path: String = DEFAULT_FIRST_LEVE
 		push_error("SceneManager.initialize() host_root is null.")
 		return
 
-	_host_root = host_root
+	if _host_root != host_root:
+		_host_root = host_root
+		host_root.tree_exiting.connect(_on_host_exiting.bind(host_root), CONNECT_ONE_SHOT)
 	_ensure_level_container()
 	_ensure_player()
 
-	var should_bootstrap_room: bool = (not _is_initialized) or level_container.get_child_count() == 0
-	_is_initialized = true
-
-	if should_bootstrap_room:
+	if level_container.get_child_count() == 0:
 		var loaded_room: Node2D = _load_room(first_level_path, first_spawn_point)
 		if loaded_room != null:
 			var room_id: String = _resolve_room_id(loaded_room, first_level_path)
@@ -65,13 +66,27 @@ func initialize(host_root: Node2D, first_level_path: String = DEFAULT_FIRST_LEVE
 			_emit_room_presented(loaded_room, room_id)
 
 
+func _on_host_exiting(host: Node2D) -> void:
+	if host != _host_root:
+		return
+	# Between rooms the player may temporarily be detached from the scene.
+	if is_instance_valid(current_player) and current_player.get_parent() == null:
+		current_player.queue_free()
+	current_player = null
+	current_room = null
+	level_container = null
+	_host_root = null
+	is_transitioning = false
+
+
 func _on_scene_change_requested(target_path: String, spawn_point_name: String) -> void:
-	if not _is_initialized:
+	if not is_initialized():
 		return
 	if is_transitioning:
 		print("正在过渡中，忽略重复的切换请求：", target_path, spawn_point_name)
 		return
 
+	var host := _host_root
 	is_transitioning = true
 	if GameManager != null and GameManager.has_method("request_pause"):
 		GameManager.request_pause(GameManager.SCENE_TRANSITION_PAUSE_TOKEN)
@@ -80,14 +95,19 @@ func _on_scene_change_requested(target_path: String, spawn_point_name: String) -
 
 	if Transition != null and Transition.has_method("fade_out"):
 		await Transition.fade_out()
+	if host != _host_root:
+		return
 
 	if current_player != null and current_player.get_parent() != null:
 		current_player.get_parent().remove_child(current_player)
 
+	current_room = null
 	for child: Node in level_container.get_children():
 		child.queue_free()
 
 	await get_tree().process_frame
+	if host != _host_root:
+		return
 	var loaded_room: Node2D = _load_room(target_path, spawn_point_name)
 	var loaded_room_id: String = ""
 	if loaded_room != null:
@@ -96,6 +116,8 @@ func _on_scene_change_requested(target_path: String, spawn_point_name: String) -
 
 	if Transition != null and Transition.has_method("fade_in"):
 		await Transition.fade_in()
+	if host != _host_root:
+		return
 
 	if GameManager != null and GameManager.has_method("release_pause"):
 		GameManager.release_pause(GameManager.SCENE_TRANSITION_PAUSE_TOKEN)
@@ -103,6 +125,8 @@ func _on_scene_change_requested(target_path: String, spawn_point_name: String) -
 		get_tree().paused = false
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	if host != _host_root:
+		return
 	is_transitioning = false
 	if loaded_room != null:
 		_emit_room_presented(loaded_room, loaded_room_id)
@@ -131,7 +155,7 @@ func _ensure_player() -> void:
 		push_error("SceneManager 无法加载玩家场景：" + DEFAULT_PLAYER_SCENE_PATH)
 		return
 
-	current_player = player_scene.instantiate() as Node2D
+	current_player = player_scene.instantiate() as Player
 	if current_player == null:
 		push_error("SceneManager 玩家实例化失败。")
 		return
@@ -165,13 +189,7 @@ func _load_room(path: String, spawn_point_name: String) -> Node2D:
 		var default_spawn_point: String = String(level_instance.default_spawn_point)
 		spawn_point = level_instance.find_child(default_spawn_point, true, false)
 
-	if spawn_point is Node2D:
-		current_player.position = (spawn_point as Node2D).global_position
-
 	level_instance.add_child(current_player)
-	current_player.visible = true
-	current_player.set_process(true)
-	current_player.set_physics_process(true)
 	if level_instance.has_method("apply_player_room_settings"):
 		level_instance.apply_player_room_settings(current_player)
 	else:
@@ -182,24 +200,17 @@ func _load_room(path: String, spawn_point_name: String) -> Node2D:
 	else:
 		push_warning("未能在地图中找到出生点：" + spawn_point_name)
 
-	if STATIC_PRESENTATION_MODE:
-		configure_static_presentation(level_instance, current_player)
-	elif level_instance.has_method("setup_camera_limits"):
-		level_instance.setup_camera_limits(current_player)
-
+	configure_static_presentation(level_instance, current_player)
 	return level_instance
 
 
 func refresh_static_camera() -> void:
-	if not STATIC_PRESENTATION_MODE:
-		return
-	if current_room == null or not is_instance_valid(current_room):
-		return
-	configure_static_presentation(current_room, current_player)
+	if is_instance_valid(current_room):
+		fit_static_camera(current_room)
 
 
 func configure_static_interactable(item: Interactable) -> void:
-	if not STATIC_PRESENTATION_MODE or current_room == null:
+	if current_room == null:
 		return
 	var art: Node = current_room.get_node_or_null("StaticRoomArt")
 	if art != null:
@@ -221,7 +232,7 @@ func restore_static_art_view(view_id: String) -> void:
 		art.call("set_view", view_id)
 
 
-func configure_static_presentation(level_instance: Node2D, player: Node2D) -> void:
+func configure_static_presentation(level_instance: Node2D, player: Player) -> void:
 	if level_instance.get_node_or_null("StaticRoomArt") == null:
 		var room_id: String = _resolve_room_id(level_instance, level_instance.scene_file_path)
 		if not StaticRoomArt.get_config(room_id).is_empty():
@@ -231,23 +242,12 @@ func configure_static_presentation(level_instance: Node2D, player: Node2D) -> vo
 			if not art.setup(level_instance, room_id):
 				level_instance.remove_child(art)
 				art.queue_free()
-	if player != null and is_instance_valid(player):
-		player.visible = false
-		player.process_mode = Node.PROCESS_MODE_DISABLED
-		player.set_process(false)
-		player.set_physics_process(false)
-		var player_body: CollisionObject2D = player as CollisionObject2D
-		if player_body != null:
-			player_body.collision_layer = 0
-			player_body.collision_mask = 0
-		var interaction_area: Area2D = player.get_node_or_null("InteractionArea") as Area2D
-		if interaction_area != null:
-			interaction_area.monitoring = false
-			interaction_area.monitorable = false
-		var player_camera: Camera2D = player.get_node_or_null("Camera2D") as Camera2D
-		if player_camera != null:
-			player_camera.enabled = false
+	player.hide()
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	fit_static_camera(level_instance)
 
+
+func fit_static_camera(level_instance: Node2D) -> void:
 	var camera: Camera2D = level_instance.get_node_or_null("StaticPresentationCamera") as Camera2D
 	if camera == null:
 		camera = Camera2D.new()

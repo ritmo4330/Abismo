@@ -5,10 +5,11 @@ const PANEL = preload("res://game/ui/investigation/dining_backdoor_panel.gd")
 var _panel: CanvasLayer
 
 func interact(player: Player) -> void:
-	if not FlowManager.is_free_investigation_active() or _should_block_room_exit(): return
+	if not FlowManager.is_free_investigation_active(): return
 	if RULES.can_enter():
 		super.interact(player)
 		return
+	if FlowManager.is_current_room_exit_blocked(): return
 	DataManager.set_flag("clue_investigated/1_dining_2", true)
 	DataManager.discover_clue("1_dining_2", "scene", "dining_backdoor")
 	if is_instance_valid(_panel): return

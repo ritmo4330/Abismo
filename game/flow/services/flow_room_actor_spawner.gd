@@ -3,12 +3,6 @@ extends RefCounted
 const FlowNpcs = preload("res://game/flow/flow_npcs.gd")
 const FlowScenes = preload("res://game/flow/flow_scenes.gd")
 
-var current_room: Node2D = null
-
-
-func set_current_room(room: Node2D) -> void:
-	current_room = room
-
 
 func setup_room_actors(
 	room: Node2D,
@@ -19,15 +13,15 @@ func setup_room_actors(
 	if room == null:
 		return
 
-	current_room = room
 	var dynamic_root: Node2D = _get_or_create_dynamic_actors_root(room)
 	_clear_dynamic_actors(dynamic_root)
 	for spawn_data: Dictionary in spawn_entries:
-		spawn_npc(spawn_data, room, current_room_id, free_interaction_timelines)
+		_spawn_npc(spawn_data, dynamic_root, room, current_room_id, free_interaction_timelines)
 
 
-func spawn_npc(
+func _spawn_npc(
 	spawn_data: Dictionary,
+	dynamic_root: Node2D,
 	room: Node2D,
 	current_room_id: String,
 	free_interaction_timelines: Dictionary
@@ -38,8 +32,7 @@ func spawn_npc(
 
 	var spawn_name: String = String(spawn_data.get("spawn", ""))
 	var spawn_point: Marker2D = _get_npc_spawn_point(room, spawn_name)
-	var dynamic_root: Node2D = _get_or_create_dynamic_actors_root(room)
-	if spawn_point == null or dynamic_root == null:
+	if spawn_point == null:
 		push_warning("Flow actor spawner: missing NPC spawn '%s' in room '%s'." % [spawn_name, current_room_id])
 		return
 

@@ -2,6 +2,11 @@ extends RefCounted
 
 const ALIASES := {"穆暌信":"穆执", "松林夕":"周崇安", "苏溟玖":"林玖", "夏中清":"钟歧", "夏月":"钟岳", "松院长":"周院长", "松叔叔":"周叔叔", "苏姐姐":"林姐姐"}
 
+# Source documents are immutable for the lifetime of the game. Plain and
+# underlined renderings must stay independent when notebook flags change.
+static var _paragraph_cache := {false: {}, true: {}}
+
+
 static func data() -> Node:
 	return Engine.get_main_loop().root.get_node("DataManager")
 
@@ -9,6 +14,9 @@ static func flow() -> Node:
 	return Engine.get_main_loop().root.get_node("FlowManager")
 
 static func paragraphs(key: String, underlined := false) -> PackedStringArray:
+	var cache: Dictionary = _paragraph_cache[underlined]
+	if cache.has(key):
+		return cache[key].duplicate()
 	var file := FileAccess.open("res://content/source_text/" + key + ".json", FileAccess.READ)
 	if file == null:
 		push_error("Missing authored text: " + key)
@@ -26,7 +34,8 @@ static func paragraphs(key: String, underlined := false) -> PackedStringArray:
 			text += part
 		if not text.strip_edges().is_empty():
 			result.append(text)
-	return result
+	cache[key] = result
+	return result.duplicate()
 
 static func configure_clues() -> void:
 	var mapping := {"2_mu_3":"letter", "3_mei_1":"rules_meta", "3_zhou_1":"rules_zhou", "2_dream_rules":"rules_zhou", "3_study_darkroom_4":"cycle_notes"}

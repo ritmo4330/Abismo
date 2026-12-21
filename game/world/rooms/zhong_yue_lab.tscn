@@ -13,7 +13,6 @@ default_spawn_point = "InitialSpawn"
 room_id = "zhong_yue_lab"
 camera_bounds = Rect2(0, 0, 1920, 1080)
 player_spawn_scale = Vector2(2.25, 2.25)
-player_speed_scale = 1.5
 debug_step_id = "ch1_7_second_search"
 
 [node name="Scene" type="Node2D" parent="."]

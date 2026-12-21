@@ -18,11 +18,7 @@ func from_dict(data: Dictionary) -> void:
 
 
 func reset_for_step(base_locations: Dictionary) -> void:
-	_npc_locations.clear()
-	for npc_id: Variant in base_locations.keys():
-		var location_value: Variant = base_locations[npc_id]
-		if location_value is Dictionary:
-			_npc_locations[String(npc_id)] = (location_value as Dictionary).duplicate(true)
+	from_dict(base_locations)
 
 
 func set_location(

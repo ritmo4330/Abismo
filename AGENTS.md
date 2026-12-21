@@ -8,10 +8,10 @@
 | --- | --- | --- |
 | 启动、封面、跳章 | `game/ui/menu/`、`game/core/game_root.gd`、`game/flow/services/chapter_test_bootstrap.gd` | `boot`、`chapter_test`、`full_boot_clicks` |
 | 剧情推进、章节条件 | `content/chapters/<章>/chN_flow_config.gd`、`game/flow/flow_registry.gd`、`game/flow/flow_manager.gd` | `flow_config`、`static_progression`、`runtime_routes` |
-| 台词、角色、选项 | 章内 `dialogues/`、`content/characters/`、`game/dialogue/` | `source_fidelity`、`avg_choices`、`dialogue_layout` |
-| 房间、背景、地图 | `content/rooms.json`、`game/world/rooms/`、`game/world/static_room_art.gd`、`game/ui/map/` | `static_art`、`study_click`、`all_map_clicks` |
-| 调查、线索、推理 | 章内 `clues/`、`placements/`、`suspicions/`，以及 `game/world/interaction/`、`game/data/` | `flow_config`、`search_gates`、`reasoning_workspace` |
-| 手册、证据卡、界面 | `content/evidence_cards.json`、`game/ui/casebook/`、`game/ui/panels/`、`game/ui/theme/` | `evidence_cards`、`casebook_ui`、`folio_ui` |
+| 台词、角色、选项 | 章内 `dialogues/`、`content/characters/`、`game/dialogue/` | `source_fidelity`、`avg_choices`、`dialogue_layout`、`dialogic_subsystems` |
+| 房间、背景、地图 | `content/rooms.json`、`game/world/rooms/`、`game/world/static_room_art.gd`、`game/ui/map/` | `room_population`、`static_art`、`study_click`、`all_map_clicks` |
+| 调查、线索、推理 | 章内 `clues/`、`placements/`、`suspicions/`，以及 `game/world/interaction/`、`game/data/` | `flow_config`、`search_gates`、`discovery_order`、`reasoning_workspace` |
+| 手册、证据卡、界面 | `content/evidence_cards.json`、`game/ui/casebook/`、`game/ui/panels/`、`game/ui/theme/` | `archive_search`、`evidence_cards`、`casebook_ui`、`folio_ui` |
 | 存读档 | `game/core/save_manager.gd`、`game/data/game_state_store.gd` | `save_restore`、`ending_autosave` |
 | 音频 | `game/audio/audio_manager.gd`、章节 `step_bgm_configs`、对白中的 `audio:` 信号 | `source_bgm` |
 

@@ -41,11 +41,6 @@ func register_clue_def(clue_def: ClueData) -> void:
 	_clue_defs[clue_def.id] = clue_def
 
 
-func register_clue_defs(clue_def_list: Array[ClueData]) -> void:
-	for clue_def: ClueData in clue_def_list:
-		register_clue_def(clue_def)
-
-
 func register_suspicion_def(suspicion_def: SuspicionData) -> void:
 	if suspicion_def == null:
 		return
@@ -58,11 +53,6 @@ func register_suspicion_def(suspicion_def: SuspicionData) -> void:
 		push_error("ContentRegistry: duplicate suspicion id '%s'." % suspicion_def.id)
 		return
 	_suspicion_defs[suspicion_def.id] = suspicion_def
-
-
-func register_suspicion_defs(suspicion_def_list: Array[SuspicionData]) -> void:
-	for suspicion_def: SuspicionData in suspicion_def_list:
-		register_suspicion_def(suspicion_def)
 
 
 func has_clue_def(clue_id: String) -> bool:

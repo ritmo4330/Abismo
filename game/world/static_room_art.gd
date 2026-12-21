@@ -145,17 +145,18 @@ func configure_interactable(item: Interactable) -> void:
 			item.input_pickable = item.visible
 	elif config.get("objects", {}).has(String(item.name)):
 		data = config["objects"][String(item.name)]
-	elif item is Door or item is Passage:
+	elif item is Door:
+		var destination: String = item.destination_id()
 		if String(item.name) == "ChuWuJian" and config.has("views"):
 			item.set_meta("static_art_view", "storeroom")
 			data = [0.25, 0.36, 0.11, 0.46]
-		elif _door_destination(item) == room.scene_file_path.get_file().get_basename() and String(item.get("flow_signal_name") if item is Door else "").is_empty():
+		elif destination == room.scene_file_path.get_file().get_basename() and item.flow_signal_name.is_empty():
 			item.hide()
 			item.input_pickable = false
 			_hotspots.erase(item.get_instance_id())
 			return
 		else:
-			data = _door_rect(item)
+			data = config.get("doors", {}).get(destination, config.get("exit", []))
 		item.visible = current_view in ["", "villa"] or current_view == String(config.get("asset", ""))
 		item.input_pickable = item.visible
 	if data.size() != 4:
@@ -179,26 +180,11 @@ func configure_interactable(item: Interactable) -> void:
 		if child is CollisionShape2D:
 			var collision: CollisionShape2D = child as CollisionShape2D
 			var shape := RectangleShape2D.new()
-			shape.size = Vector2(maxf(float(data[2]) * CANVAS.x, 44), maxf(float(data[3]) * CANVAS.y, 44))
+			shape.size = size
 			collision.position = Vector2.ZERO
 			collision.shape = shape
 	if item.has_method("_refresh_highlight"):
 		item.call("_refresh_highlight")
-
-
-func _door_rect(item: Interactable) -> Array:
-	return config.get("doors", {}).get(_door_destination(item), config.get("exit", []))
-
-
-func _door_destination(item: Interactable) -> String:
-	var path_value: Variant = item.get("target_scene_path")
-	var destination: String = ""
-	if path_value != null and not String(path_value).is_empty():
-		var path: String = String(path_value)
-		if path.begins_with("uid://"):
-			path = ResourceUID.get_id_path(ResourceUID.text_to_id(path))
-		destination = path.get_file().get_basename()
-	return destination
 
 
 func get_views() -> Dictionary:
@@ -251,11 +237,14 @@ func get_hotspot_items() -> Array[Interactable]:
 func pick_hotspot(world_position: Vector2) -> Interactable:
 	var best: Interactable = null
 	var best_priority: float = -INF
-	for item: Interactable in get_hotspot_items():
-		if item.is_queued_for_deletion() or not item.is_visible_in_tree():
-			continue
-		var rect: Rect2 = _hotspots[item.get_instance_id()]
+	# Mouse motion is frequent. Reject misses before resolving the node,
+	# without building a list of all live objects for every pointer event.
+	for instance_id: int in _hotspots:
+		var rect: Rect2 = _hotspots[instance_id]
 		if not rect.has_point(world_position):
+			continue
+		var item := instance_from_id(instance_id) as Interactable
+		if item == null or item.is_queued_for_deletion() or not item.is_visible_in_tree():
 			continue
 		var priority: float = 1000000.0 / maxf(rect.get_area(), 1.0)
 		if item is ClueItem:
@@ -291,7 +280,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not FlowManager.is_current_room_exit_blocked():
 				set_view(view_id)
 		else:
-			item.interact(SceneManager.current_player as Player)
+			item.interact(SceneManager.current_player)
 
 
 func _clear_hover() -> void:

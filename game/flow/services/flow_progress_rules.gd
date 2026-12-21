@@ -1,15 +1,11 @@
 extends RefCounted
 
 const FlowChapters = preload("res://game/flow/flow_chapters.gd")
+const FlowDialogicVars = preload("res://game/flow/flow_dialogic_vars.gd")
 const FlowRoomExitResult = preload("res://game/flow/flow_room_exit_result.gd")
 const FlowRooms = preload("res://game/flow/flow_rooms.gd")
 const FlowSteps = preload("res://game/flow/flow_steps.gd")
 const FlowTimelines = preload("res://game/flow/flow_timelines.gd")
-
-var _last_initial_search_missing_signature: String = ""
-var _last_second_search_missing_signature: String = ""
-var _last_third_search_missing_signature: String = ""
-
 
 func are_manual_panels_unlocked(
 	current_chapter_id: String,
@@ -44,87 +40,37 @@ func evaluate_room_exit(
 	return FlowRoomExitResult.block_with_dialogue(FlowTimelines.CH1_BUTLER_BLOCK_LEAVE)
 
 
-func evaluate_initial_search_finished(current_step_id: String, required_clue_ids: Array) -> Dictionary:
-	if current_step_id != FlowSteps.CH1_FIRST_SEARCH:
-		return {"applies": false, "finished": false, "missing_clue_ids": []}
+# Both chapter definitions can enter the lab step. Always use the active
+# definition, even if its required list is empty (the optional third search).
+func sync_search(step_id: String, definition: RefCounted, bridge: RefCounted) -> void:
+	var required: Array
+	var variable: String
+	var notice := ""
+	var duration := 0.0
+	match step_id:
+		FlowSteps.CH1_FIRST_SEARCH:
+			required = definition.initial_search_required_clues
+			variable = FlowDialogicVars.CH1_INITIAL_SEARCH_FINISHED
+			notice = "二楼搜证完成：请与管家交谈"
+			duration = 3.5
+		FlowSteps.CH1_SECOND_SEARCH:
+			required = definition.second_search_required_clues
+			variable = FlowDialogicVars.CH1_SECOND_SEARCH_FINISHED
+			notice = "钟岳研究所调查完成"
+			duration = 2.5
+		FlowSteps.CH2_THIRD_SEARCH:
+			required = definition.third_search_required_clues
+			variable = FlowDialogicVars.CH2_THIRD_SEARCH_FINISHED
+		_:
+			return
 
-	var missing_clue_ids: Array[String] = _get_missing_required_clues(required_clue_ids)
-	return {
-		"applies": true,
-		"finished": missing_clue_ids.is_empty(),
-		"missing_clue_ids": missing_clue_ids,
-	}
-
-
-func evaluate_second_search_finished(current_step_id: String, required_clue_ids: Array) -> Dictionary:
-	if current_step_id != FlowSteps.CH1_SECOND_SEARCH:
-		return {"applies": false, "finished": false, "missing_clue_ids": []}
-
-	var missing_clue_ids: Array[String] = _get_missing_required_clues(required_clue_ids)
-	return {
-		"applies": true,
-		"finished": missing_clue_ids.is_empty(),
-		"missing_clue_ids": missing_clue_ids,
-	}
-
-
-func evaluate_third_search_finished(current_step_id: String, required_clue_ids: Array) -> Dictionary:
-	if current_step_id != FlowSteps.CH2_THIRD_SEARCH:
-		return {"applies": false, "finished": false, "missing_clue_ids": []}
-	var missing_clue_ids: Array[String] = _get_missing_required_clues(required_clue_ids)
-	return {
-		"applies": true,
-		"finished": missing_clue_ids.is_empty(),
-		"missing_clue_ids": missing_clue_ids,
-	}
-
-
-func log_initial_search_missing_clues(missing_clue_ids: Array[String]) -> void:
-	var signature: String = ",".join(missing_clue_ids)
-	if signature == _last_initial_search_missing_signature:
+	var finished := true
+	for clue_id: String in required:
+		if not clue_id.is_empty() and not DataManager.has_clue(clue_id):
+			finished = false
+			break
+	if bool(bridge.get_var(variable, false)) == finished:
 		return
-	_last_initial_search_missing_signature = signature
-	push_warning("Ch1 initial search is not finished. Missing clues: %s" % signature)
-
-
-func clear_initial_search_missing_log() -> void:
-	_last_initial_search_missing_signature = ""
-
-
-func log_second_search_missing_clues(missing_clue_ids: Array[String]) -> void:
-	var signature: String = ",".join(missing_clue_ids)
-	if signature == _last_second_search_missing_signature:
-		return
-	_last_second_search_missing_signature = signature
-	push_warning("Ch1 second search is not finished. Missing clues: %s" % signature)
-
-
-func clear_second_search_missing_log() -> void:
-	_last_second_search_missing_signature = ""
-
-
-func log_third_search_missing_clues(missing_clue_ids: Array[String]) -> void:
-	var signature: String = ",".join(missing_clue_ids)
-	if signature == _last_third_search_missing_signature:
-		return
-	_last_third_search_missing_signature = signature
-	push_warning("Ch2 third search is not finished. Missing clues: %s" % signature)
-
-
-func clear_third_search_missing_log() -> void:
-	_last_third_search_missing_signature = ""
-
-
-func _get_missing_required_clues(required_clue_ids: Array) -> Array[String]:
-	var missing_clue_ids: Array[String] = []
-	if DataManager == null:
-		for required_clue_id: Variant in required_clue_ids:
-			missing_clue_ids.append(String(required_clue_id))
-		return missing_clue_ids
-	for clue_id_value: Variant in required_clue_ids:
-		var clue_id: String = String(clue_id_value)
-		if clue_id.is_empty():
-			continue
-		if not DataManager.has_clue(clue_id):
-			missing_clue_ids.append(clue_id)
-	return missing_clue_ids
+	bridge.set_var(variable, finished)
+	if finished and not notice.is_empty():
+		ToastManager.show_notice(notice, "task", duration)

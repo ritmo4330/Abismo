@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_ydu0m"]
 [ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="4_eu8ld"]
-[ext_resource type="Script" uid="uid://w4c4wuwddlye" path="res://game/world/interaction/passage.gd" id="5_m8j1w"]
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ia6ke"]
 size = Vector2(260, 34)
 
@@ -18,7 +17,6 @@ script = ExtResource("1_ydu0m")
 room_id = "floor2"
 camera_bounds = Rect2(0, 0, 3036, 2039)
 player_spawn_scale = Vector2(2.25, 2.25)
-player_speed_scale = 1.5
 npc_spawn_scale = Vector2(4.5, 4.5)
 
 [node name="Scene" type="Node2D" parent="." unique_id=408395029]
@@ -26,7 +24,8 @@ npc_spawn_scale = Vector2(4.5, 4.5)
 [node name="Doors" type="Node2D" parent="Scene" unique_id=1067666787]
 
 [node name="HallLeft" type="Area2D" parent="Scene/Doors" unique_id=1171518174]
-script = ExtResource("5_m8j1w")
+script = ExtResource("4_eu8ld")
+open_sfx_id = ""
 target_scene_path = "uid://4k1fp08quy17"
 target_spawn_point = "SpawnFromFloor2Left"
 
@@ -35,7 +34,8 @@ position = Vector2(820, 704)
 shape = SubResource("RectangleShape2D_ia6ke")
 
 [node name="HallRight" type="Area2D" parent="Scene/Doors" unique_id=2011165499]
-script = ExtResource("5_m8j1w")
+script = ExtResource("4_eu8ld")
+open_sfx_id = ""
 target_scene_path = "uid://4k1fp08quy17"
 target_spawn_point = "SpawnFromFloor2Right"
 
@@ -135,6 +135,3 @@ position = Vector2(792, 524)
 
 [node name="DynamicActors" type="Node2D" parent="." unique_id=1789960558]
 y_sort_enabled = true
-
-[connection signal="body_entered" from="Scene/Doors/HallLeft" to="Scene/Doors/HallLeft" method="_on_body_entered"]
-[connection signal="body_entered" from="Scene/Doors/HallRight" to="Scene/Doors/HallRight" method="_on_body_entered"]

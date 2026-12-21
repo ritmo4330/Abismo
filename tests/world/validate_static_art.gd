@@ -1,6 +1,11 @@
 extends SceneTree
 
 const OUTPUT := "user://"
+const SILENT_EXITS := {
+	"hall": ["F2Left", "F2Right", "ZouLang"],
+	"floor2": ["HallLeft", "HallRight"],
+	"zou_lang": ["Hall"],
+}
 var _capture: bool = false
 var _failures: int = 0
 var _host: Node2D
@@ -63,6 +68,9 @@ func _run() -> void:
 		else:
 			_check(art.background.texture != null and art.background.texture.get_width() > 1000, "Full-size painting: " + room_id)
 		_check(not _manager.current_player.visible, "No movable avatar: " + room_id)
+		for exit_name: String in SILENT_EXITS.get(room_id, []):
+			var passage := room.get_node_or_null("Scene/Doors/" + exit_name)
+			_check(passage != null and passage.get("open_sfx_id") == "", "Silent passage: " + room_id + "/" + exit_name)
 		if room_id == "room_mu_zhi":
 			_check(art.background.texture.resource_path.ends_with("mu_room_clean.png"), "Early chapter does not show later charred evidence")
 		for item: Node in room.find_children("*", "Area2D", true, false):

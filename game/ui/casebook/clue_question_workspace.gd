@@ -37,7 +37,7 @@ func refresh() -> void:
 	_ids.clear()
 	selector.clear()
 	var manual: Node = host.get_tree().current_scene.get_node_or_null("SuspicionPanel")
-	for id: String in DataManager.get_discovered_suspicion_ids("discover"):
+	for id: String in DataManager.get_discovered_suspicion_ids():
 		if not preload("res://game/ui/casebook/casebook_cases.gd").visible_now(id) and (manual == null or id != String(manual._locked_suspicion_id)): continue
 		if manual != null and manual._is_locked_and_unresolved() and id != String(manual._locked_suspicion_id): continue
 		var definition: Resource = DataManager.get_suspicion_def(id)
@@ -71,12 +71,5 @@ func _update_question() -> void:
 func _enter_reasoning() -> void:
 	if enter_button.disabled or _selected_question.is_empty(): return
 	var manual: Node = host.get_tree().current_scene.get_node_or_null("SuspicionPanel")
-	if manual == null or not manual._can_open_panel(): return
-	if manual._is_locked_and_unresolved() and _selected_question != String(manual._locked_suspicion_id): return
-	host._close_panel()
-	manual._selected_suspicion_id = _selected_question
-	if manual._is_locked_session_active(): manual._open_locked_panel()
-	else: manual._open_archive_panel()
-	if manual._workspace != null and not _clue.is_empty() and DataManager.has_clue(_clue):
-		manual._workspace.selected_clue = _clue
-		manual._workspace.refresh()
+	if manual != null:
+		manual.open_question(_selected_question, _clue)

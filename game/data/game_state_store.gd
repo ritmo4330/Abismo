@@ -13,6 +13,11 @@ var affinity: Dictionary[String, int] = {}
 var clue_discover_counter: int = 0
 var suspicion_discover_counter: int = 0
 
+# A discovery only appends. Saves store the original order on each entry,
+# so these indexes need rebuilding only when a whole save is restored.
+var _discovered_clues := PackedStringArray()
+var _discovered_suspicions := PackedStringArray()
+
 
 func reset() -> void:
 	clue_states.clear()
@@ -21,16 +26,28 @@ func reset() -> void:
 	affinity.clear()
 	clue_discover_counter = 0
 	suspicion_discover_counter = 0
+	_discovered_clues.clear()
+	_discovered_suspicions.clear()
 
 
-func next_clue_discover_order() -> int:
+func record_clue(id: String, source_type: String, source_id: String) -> void:
 	clue_discover_counter += 1
-	return clue_discover_counter
+	clue_states[id] = ClueState.create_discovered(source_type, source_id, clue_discover_counter)
+	_discovered_clues.append(id)
 
 
-func next_suspicion_discover_order() -> int:
+func record_suspicion(id: String, source_type: String, source_id: String) -> void:
 	suspicion_discover_counter += 1
-	return suspicion_discover_counter
+	suspicion_states[id] = SuspicionState.create_discovered(source_type, source_id, suspicion_discover_counter)
+	_discovered_suspicions.append(id)
+
+
+func discovered_clues() -> PackedStringArray:
+	return _discovered_clues.duplicate()
+
+
+func discovered_suspicions() -> PackedStringArray:
+	return _discovered_suspicions.duplicate()
 
 
 func to_dict() -> Dictionary:
@@ -78,19 +95,22 @@ func from_dict(data: Dictionary) -> void:
 	for npc_id_value: Variant in raw_affinity.keys():
 		affinity[String(npc_id_value)] = int(raw_affinity[npc_id_value])
 
-	clue_discover_counter = int(data.get("clue_discover_counter", _max_clue_discover_order()))
-	suspicion_discover_counter = int(data.get("suspicion_discover_counter", _max_suspicion_discover_order()))
+	_discovered_clues = _restore_order(clue_states)
+	_discovered_suspicions = _restore_order(suspicion_states)
+	clue_discover_counter = int(data.get("clue_discover_counter", 0))
+	suspicion_discover_counter = int(data.get("suspicion_discover_counter", 0))
+	if not _discovered_clues.is_empty():
+		clue_discover_counter = maxi(clue_discover_counter, clue_states[_discovered_clues[-1]].discover_order)
+	if not _discovered_suspicions.is_empty():
+		suspicion_discover_counter = maxi(suspicion_discover_counter, suspicion_states[_discovered_suspicions[-1]].discover_order)
 
 
-func _max_clue_discover_order() -> int:
-	var result: int = 0
-	for state: ClueState in clue_states.values():
-		result = max(result, state.discover_order)
-	return result
-
-
-func _max_suspicion_discover_order() -> int:
-	var result: int = 0
-	for state: SuspicionState in suspicion_states.values():
-		result = max(result, state.discover_order)
-	return result
+static func _restore_order(states: Dictionary) -> PackedStringArray:
+	var ids: Array[String] = []
+	for id: String in states:
+		if states[id].discovered:
+			ids.append(id)
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return states[a].discover_order < states[b].discover_order
+	)
+	return PackedStringArray(ids)
