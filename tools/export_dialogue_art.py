@@ -8,7 +8,7 @@ from psd_tools import PSDImage
 
 parser = argparse.ArgumentParser()
 parser.add_argument('source', type=Path)
-parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'assets/UI/folio')
+parser.add_argument('--output', type=Path, default=Path(__file__).resolve().parents[1] / 'assets/ui/folio')
 args = parser.parse_args()
 psd = PSDImage.open(args.source)
 assert psd.size == (1920, 1080), 'The export regions belong to the supplied 1920×1080 design.'

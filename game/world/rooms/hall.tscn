@@ -1,0 +1,156 @@
+[gd_scene format=3 uid="uid://4k1fp08quy17"]
+
+[ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_hcmxa"]
+[ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="4_hcmxa"]
+[ext_resource type="Script" uid="uid://w4c4wuwddlye" path="res://game/world/interaction/passage.gd" id="5_l1f20"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_uh015"]
+size = Vector2(480, 79.65625)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ni6iu"]
+size = Vector2(108.5, 394.17578)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hcmxa"]
+size = Vector2(493, 306)
+
+[node name="Hall" type="Node2D" unique_id=563566508]
+y_sort_enabled = true
+script = ExtResource("1_hcmxa")
+room_id = "hall"
+camera_bounds = Rect2(0, 0, 2325.25, 2134.5)
+player_spawn_scale = Vector2(2.25, 2.25)
+player_speed_scale = 1.5
+npc_spawn_scale = Vector2(4.5, 4.5)
+debug_step_id = "ch1_4_first_search"
+
+[node name="Scene" type="Node2D" parent="." unique_id=1817439032]
+y_sort_enabled = true
+
+[node name="SpawnPoints" type="Node2D" parent="Scene" unique_id=338679579]
+
+[node name="SpawnFromChuWuJian" type="Marker2D" parent="Scene/SpawnPoints" unique_id=469850135]
+position = Vector2(2111, 1372)
+
+[node name="SpawnFromZouLang" type="Marker2D" parent="Scene/SpawnPoints" unique_id=1493466305]
+position = Vector2(192, 1357)
+
+[node name="SpawnFromCanTing" type="Marker2D" parent="Scene/SpawnPoints" unique_id=513183112]
+position = Vector2(1184, 515)
+
+[node name="SpawnFromFloor2Left" type="Marker2D" parent="Scene/SpawnPoints" unique_id=223670708]
+position = Vector2(343, 221)
+
+[node name="SpawnFromFloor2Right" type="Marker2D" parent="Scene/SpawnPoints" unique_id=1455921182]
+position = Vector2(1996, 227)
+
+[node name="SpawnFromGate" type="Marker2D" parent="Scene/SpawnPoints" unique_id=2142941364]
+position = Vector2(1163, 1918)
+
+[node name="Doors" type="Node2D" parent="Scene" unique_id=1676831918]
+
+[node name="Gate" type="Area2D" parent="Scene/Doors" unique_id=1171811960]
+script = ExtResource("4_hcmxa")
+target_scene_path = "uid://4k1fp08quy17"
+target_spawn_point = "InitialSpawn"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/Gate" unique_id=1942555779]
+position = Vector2(1163, 2053.8281)
+shape = SubResource("RectangleShape2D_uh015")
+
+[node name="F2Left" type="Area2D" parent="Scene/Doors" unique_id=420603400]
+script = ExtResource("5_l1f20")
+target_scene_path = "uid://c4rbw46jkpav"
+target_spawn_point = "SpawnFromHallLeft"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/F2Left" unique_id=1982058357]
+position = Vector2(340, 92)
+shape = SubResource("RectangleShape2D_uh015")
+
+[node name="F2Right" type="Area2D" parent="Scene/Doors" unique_id=1727113968]
+script = ExtResource("5_l1f20")
+target_scene_path = "uid://c4rbw46jkpav"
+target_spawn_point = "SpawnFromHallRight"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/F2Right" unique_id=1333039817]
+position = Vector2(1974, 103)
+shape = SubResource("RectangleShape2D_uh015")
+
+[node name="ZouLang" type="Area2D" parent="Scene/Doors" unique_id=25102161]
+script = ExtResource("5_l1f20")
+target_scene_path = "uid://706wj0rmsrv7"
+target_spawn_point = "SpawnFromHall"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/ZouLang" unique_id=164090933]
+position = Vector2(34, 1351)
+shape = SubResource("RectangleShape2D_ni6iu")
+
+[node name="ChuWuJian" type="Area2D" parent="Scene/Doors" unique_id=945652711]
+script = ExtResource("4_hcmxa")
+target_scene_path = "uid://4k1fp08quy17"
+target_spawn_point = "InitialSpawn"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/ChuWuJian" unique_id=1285473222]
+position = Vector2(2277, 1357)
+shape = SubResource("RectangleShape2D_ni6iu")
+
+[node name="CanTing" type="Area2D" parent="Scene/Doors" unique_id=584020586]
+script = ExtResource("4_hcmxa")
+target_scene_path = "uid://dclv1n8nlho3v"
+target_spawn_point = "SpawnFromHall"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/CanTing" unique_id=327607834]
+position = Vector2(1172, 303)
+shape = SubResource("RectangleShape2D_hcmxa")
+
+[node name="NPCSpawnPoints" type="Node2D" parent="." unique_id=500031973]
+
+[node name="Butler" type="Marker2D" parent="NPCSpawnPoints" unique_id=287725412]
+position = Vector2(1026, 1771)
+
+[node name="Meta" type="Marker2D" parent="NPCSpawnPoints" unique_id=1832501278]
+position = Vector2(1166, 1666)
+
+[node name="Zhou" type="Marker2D" parent="NPCSpawnPoints" unique_id=88650378]
+position = Vector2(1076, 630)
+
+[node name="Mu" type="Marker2D" parent="NPCSpawnPoints" unique_id=47183290]
+position = Vector2(1545, 906)
+
+[node name="Lin" type="Marker2D" parent="NPCSpawnPoints" unique_id=1871742484]
+position = Vector2(1080, 1104)
+
+[node name="Wu" type="Marker2D" parent="NPCSpawnPoints" unique_id=1784711440]
+position = Vector2(1298, 1105)
+
+[node name="Zhong" type="Marker2D" parent="NPCSpawnPoints" unique_id=193477044]
+position = Vector2(669, 1305)
+
+[node name="DynamicActors" type="Node2D" parent="." unique_id=1600612323]
+y_sort_enabled = true
+
+[node name="ClueSpawnPoints" type="Node2D" parent="." unique_id=776839659]
+
+[node name="MainGate" type="Marker2D" parent="ClueSpawnPoints" unique_id=1648777185]
+position = Vector2(1163, 1910)
+
+[node name="KitchenTrace" type="Marker2D" parent="ClueSpawnPoints"]
+position = Vector2(210, 1360)
+
+[node name="PantryFood" type="Marker2D" parent="ClueSpawnPoints"]
+position = Vector2(2010, 680)
+
+[node name="StoreroomKnifeRack" type="Marker2D" parent="ClueSpawnPoints"]
+position = Vector2(2085, 1320)
+
+[node name="StoreroomTrapdoor" type="Marker2D" parent="ClueSpawnPoints"]
+position = Vector2(1910, 1540)
+
+[node name="DynamicClues" type="Node2D" parent="." unique_id=664436340]
+y_sort_enabled = true
+
+[node name="InitialSpawn" type="Marker2D" parent="." unique_id=214959969]
+position = Vector2(1163, 1917)
+
+[connection signal="body_entered" from="Scene/Doors/F2Left" to="Scene/Doors/F2Left" method="_on_body_entered"]
+[connection signal="body_entered" from="Scene/Doors/F2Right" to="Scene/Doors/F2Right" method="_on_body_entered"]
+[connection signal="body_entered" from="Scene/Doors/ZouLang" to="Scene/Doors/ZouLang" method="_on_body_entered"]

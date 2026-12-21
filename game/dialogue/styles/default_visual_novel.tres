@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="DialogicStyle" format=3 uid="uid://baouuqxqvg2yn"]
+
+[ext_resource type="PackedScene" uid="uid://cqpb3ie51rwl5" path="res://addons/dialogic/Modules/DefaultLayoutParts/Base_Default/default_layout_base.tscn" id="1"]
+[ext_resource type="Script" uid="uid://bwg6yncmh2cml" path="res://addons/dialogic/Resources/dialogic_style_layer.gd" id="2"]
+[ext_resource type="PackedScene" uid="uid://c1k5m0w3r40xf" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_FullBackground/full_background_layer.tscn" id="3"]
+[ext_resource type="PackedScene" uid="uid://c7se25gymneqf" path="res://game/dialogue/layers/portraits/custom_5_portraits.tscn" id="4"]
+[ext_resource type="PackedScene" uid="uid://cn674foxwedqu" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_Input/full_advance_input_layer.tscn" id="5"]
+[ext_resource type="PackedScene" uid="uid://dvaj1akytach8" path="res://game/dialogue/layers/textbox/custom_visual_novel_textbox.tscn" id="6"]
+[ext_resource type="PackedScene" uid="uid://dsbwnp5hegnu3" path="res://addons/dialogic/Modules/DefaultLayoutParts/Layer_Glossary/glossary_popup_layer.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://game/dialogue/layers/folio_choices.tscn" id="8"]
+[ext_resource type="PackedScene" uid="uid://dfbxxfspey1rx" path="res://game/dialogue/layers/text_input/custom_simple_text_input_box.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://game/dialogue/layers/folio_history.tscn" id="10"]
+[ext_resource type="Script" uid="uid://dv08k6ljua6fm" path="res://addons/dialogic/Resources/dialogic_style.gd" id="11"]
+
+[sub_resource type="Resource" id="Resource_o6cu4"]
+script = ExtResource("2")
+scene = ExtResource("1")
+overrides = {
+"global_font": "\"res://assets/fonts/chill_huo_song_regular.otf\"",
+"global_font_size": "36.0"
+}
+
+[sub_resource type="Resource" id="Resource_xehld"]
+script = ExtResource("2")
+scene = ExtResource("3")
+
+[sub_resource type="Resource" id="Resource_qonog"]
+script = ExtResource("2")
+scene = ExtResource("4")
+
+[sub_resource type="Resource" id="Resource_d7xjd"]
+script = ExtResource("2")
+scene = ExtResource("5")
+
+[sub_resource type="Resource" id="Resource_xpmtv"]
+script = ExtResource("2")
+scene = ExtResource("6")
+overrides = {
+"box_color_custom": "Color(1, 1, 1, 1)",
+"box_color_use_global": "false",
+"box_margin_bottom": "0.0",
+"box_panel": "\"res://game/dialogue/layers/textbox/dialogue_box_panel.tres\"",
+"box_size": "Vector2(1920, 380)",
+"name_label_box_modulate": "Color(1, 1, 1, 1)",
+"name_label_box_offset": "Vector2(0, 22)",
+"name_label_box_panel": "\"res://game/dialogue/layers/textbox/name_label_panel.tres\"",
+"name_label_box_use_global_color": "false",
+"name_label_custom_color": "Color(1, 1, 1, 1)",
+"name_label_use_character_color": "false",
+"name_label_use_global_color": "false",
+"text_custom_color": "Color(0.05, 0.05, 0.05, 1)",
+"text_size": "36.0",
+"text_use_global_color": "true"
+}
+
+[sub_resource type="Resource" id="Resource_8icqd"]
+script = ExtResource("2")
+scene = ExtResource("7")
+
+[sub_resource type="Resource" id="Resource_knxb7"]
+script = ExtResource("2")
+scene = ExtResource("8")
+overrides = {
+"boxes_v_separation": "15.0"
+}
+
+[sub_resource type="Resource" id="Resource_in4u8"]
+script = ExtResource("2")
+scene = ExtResource("9")
+
+[sub_resource type="Resource" id="Resource_nyhvi"]
+script = ExtResource("2")
+scene = ExtResource("10")
+
+[resource]
+script = ExtResource("11")
+name = "default_visual_novel"
+inherits = null
+layer_list = ["10", "11", "12", "13", "14", "15", "16", "17"]
+layer_info = {
+"": SubResource("Resource_o6cu4"),
+"10": SubResource("Resource_xehld"),
+"11": SubResource("Resource_qonog"),
+"12": SubResource("Resource_d7xjd"),
+"13": SubResource("Resource_xpmtv"),
+"14": SubResource("Resource_8icqd"),
+"15": SubResource("Resource_knxb7"),
+"16": SubResource("Resource_in4u8"),
+"17": SubResource("Resource_nyhvi")
+}
+base_scene = null
+metadata/_latest_layer = ""

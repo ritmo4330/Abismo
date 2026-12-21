@@ -5,11 +5,12 @@
 *.exe
 *.pck
 *.zip
-*.cfg
+export_credentials.cfg
 export/
 release/
 .packaging/
 # Local audit artifacts, backups, and Python bytecode.
 /tmp/
+/.sources/
 __pycache__/
 *.py[cod]

@@ -1,7 +1,0 @@
-[gd_scene format=3 uid="uid://dw0wq281l4ilm"]
-
-[ext_resource type="Script" uid="uid://dw1u8lmuvc71x" path="res://scripts/UI/pause_ui.gd" id="1_pause_ui"]
-
-[node name="PausePanel" type="CanvasLayer" unique_id=1131412152]
-layer = 200
-script = ExtResource("1_pause_ui")

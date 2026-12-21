@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://c7ov5beric742"]
+
+[ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_room"]
+[ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="5_door"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
+size = Vector2(88, 237.5)
+
+[node name="ShuFang" type="Node2D" unique_id=1580290273]
+y_sort_enabled = true
+script = ExtResource("1_room")
+room_id = "shu_fang"
+camera_bounds = Rect2(0, 0, 1547, 1282)
+player_spawn_scale = Vector2(2.25, 2.25)
+player_speed_scale = 1.5
+npc_spawn_scale = Vector2(4.5, 4.5)
+
+[node name="Scene" type="Node2D" parent="." unique_id=1644374723]
+
+[node name="Door" type="Area2D" parent="Scene" unique_id=1834290077]
+position = Vector2(0, -16)
+script = ExtResource("5_door")
+target_scene_path = "uid://706wj0rmsrv7"
+target_spawn_point = "SpawnFromShuFang"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Door" unique_id=2057161362]
+position = Vector2(1408, 742.75)
+shape = SubResource("RectangleShape2D_door")
+
+[node name="SpawnFromZouLang" type="Marker2D" parent="." unique_id=2030578906]
+position = Vector2(1287, 727)
+
+[node name="NPCSpawnPoints" type="Node2D" parent="." unique_id=985380528]
+
+[node name="Butler" type="Marker2D" parent="NPCSpawnPoints" unique_id=2094612947]
+position = Vector2(1104, 727)
+
+[node name="DynamicActors" type="Node2D" parent="." unique_id=464224187]
+y_sort_enabled = true
+
+[node name="ClueSpawnPoints" type="Node2D" parent="." unique_id=1215688022]
+
+[node name="DeskMarkedPage" type="Marker2D" parent="ClueSpawnPoints" unique_id=1508603271]
+position = Vector2(592, 1032)
+
+[node name="BookshelfQuote" type="Marker2D" parent="ClueSpawnPoints" unique_id=911362978]
+position = Vector2(592, 520)
+
+[node name="ShellBook" type="Marker2D" parent="ClueSpawnPoints" unique_id=1108771609]
+position = Vector2(1190, 520)
+
+[node name="LockedDoor" type="Marker2D" parent="ClueSpawnPoints" unique_id=926892592]
+position = Vector2(92, 632)
+
+[node name="DynamicClues" type="Node2D" parent="." unique_id=567529989]
+y_sort_enabled = true

@@ -1,0 +1,78 @@
+[gd_scene format=3 uid="uid://dclv1n8nlho3v"]
+
+[ext_resource type="Script" path="res://game/world/interaction/dining_backdoor.gd" id="7_backdoor"]
+
+[ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_room"]
+[ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="2_iu7b7"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_y1sxp"]
+size = Vector2(354, 66.625)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q5omt"]
+size = Vector2(64.875, 190.0625)
+
+[node name="CanTing" type="Node2D" unique_id=1505129790]
+script = ExtResource("1_room")
+room_id = "can_ting"
+camera_bounds = Rect2(0, 0, 1885.75, 1404.75)
+player_spawn_scale = Vector2(2.25, 2.25)
+player_speed_scale = 1.5
+npc_spawn_scale = Vector2(4.5, 4.5)
+
+[node name="Scene" type="Node2D" parent="." unique_id=1661423518]
+
+[node name="Doors" type="Node2D" parent="Scene" unique_id=553208443]
+
+[node name="Hall" type="Area2D" parent="Scene/Doors" unique_id=972329351]
+script = ExtResource("2_iu7b7")
+target_scene_path = "uid://4k1fp08quy17"
+target_spawn_point = "SpawnFromCanTing"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/Hall" unique_id=1559493098]
+position = Vector2(942, 1341)
+shape = SubResource("RectangleShape2D_y1sxp")
+
+[node name="ZouLang" type="Area2D" parent="Scene/Doors" unique_id=49217057]
+script = ExtResource("2_iu7b7")
+target_scene_path = "uid://706wj0rmsrv7"
+target_spawn_point = "SpawnFromCanTing"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/ZouLang" unique_id=1287814224]
+position = Vector2(43, 1016)
+shape = SubResource("RectangleShape2D_q5omt")
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=25313588]
+
+[node name="DiningBackdoor" type="Area2D" parent="Scene/Doors"]
+script = ExtResource("7_backdoor")
+target_scene_path = "res://game/world/rooms/flower_sea.tscn"
+target_spawn_point = "SpawnFromDining"
+required_flag = "source_plot/dining_backdoor_open"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/DiningBackdoor"]
+position = Vector2(1785, 432)
+shape = SubResource("RectangleShape2D_y1sxp")
+
+[node name="SpawnFromFlowerSea" type="Marker2D" parent="SpawnPoints"]
+position = Vector2(1610, 820)
+
+[node name="SpawnFromHall" type="Marker2D" parent="SpawnPoints" unique_id=2124989056]
+position = Vector2(942, 1227)
+
+[node name="SpawnFromZouLang" type="Marker2D" parent="SpawnPoints" unique_id=994993786]
+position = Vector2(170, 1012)
+
+[node name="NPCSpawnPoints" type="Node2D" parent="." unique_id=1229430408]
+
+[node name="Butler" type="Marker2D" parent="NPCSpawnPoints" unique_id=326313611]
+position = Vector2(766, 1119)
+
+[node name="ClueSpawnPoints" type="Node2D" parent="." unique_id=1632258291]
+
+[node name="DiningTableWater" type="Marker2D" parent="ClueSpawnPoints" unique_id=1438032487]
+position = Vector2(1157, 942)
+
+[node name="LockedSymbolDoor" type="Marker2D" parent="ClueSpawnPoints" unique_id=1301714704]
+position = Vector2(947, 452)
+
+[node name="DynamicClues" type="Node2D" parent="." unique_id=93309945]
+y_sort_enabled = true

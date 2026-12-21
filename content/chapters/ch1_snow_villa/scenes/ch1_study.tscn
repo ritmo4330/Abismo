@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://dsbcgakhs7m7p"]
+
+[ext_resource type="PackedScene" uid="uid://c7ov5beric742" path="res://game/world/rooms/shu_fang.tscn" id="1_study"]
+[ext_resource type="Script" uid="uid://bgt0bshcy2w8e" path="res://content/chapters/ch1_snow_villa/scenes/ch1_study_chair.gd" id="3_chair"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_chair"]
+radius = 115.15642
+
+[node name="Ch1Study" unique_id=497425185 instance=ExtResource("1_study")]
+room_id = "ch1_study"
+
+[node name="SpawnFromChair" type="Marker2D" parent="." index="0" unique_id=780371260]
+position = Vector2(930, 958)
+
+[node name="Door" parent="Scene" parent_id_path=PackedInt32Array(1644374723) index="0" unique_id=1834290077]
+monitoring = false
+monitorable = false
+
+[node name="Butler" parent="NPCSpawnPoints" parent_id_path=PackedInt32Array(985380528) index="0" unique_id=2094612947]
+position = Vector2(929, 760)
+
+[node name="Interactables" type="Node2D" parent="." index="7" unique_id=1442147238]
+y_sort_enabled = true
+
+[node name="StudyChair" type="Area2D" parent="Interactables" index="0" unique_id=927392712]
+position = Vector2(811, 958)
+script = ExtResource("3_chair")
+required_clue_ids = PackedStringArray("1_study_1", "1_study_2", "1_study_3", "1_study_4", "1_study_5")
+interact_id = "ch1_study_chair"
+prompt_offset = Vector2(0, -18)
+highlight_enabled = true
+highlight_scale = Vector2(0.85, 0.85)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactables/StudyChair" index="0" unique_id=618508943]
+shape = SubResource("CircleShape2D_chair")
+
+[node name="StudyDoor" type="Marker2D" parent="ClueSpawnPoints" parent_id_path=PackedInt32Array(1215688022) index="0" unique_id=2111029850]
+position = Vector2(1376, 735)
+
+[node name="StudyBookshelf" type="Marker2D" parent="ClueSpawnPoints" parent_id_path=PackedInt32Array(1215688022) index="1" unique_id=1404011087]
+position = Vector2(426, 511)
+
+[node name="StudyQuote" type="Marker2D" parent="ClueSpawnPoints" parent_id_path=PackedInt32Array(1215688022) index="2" unique_id=1338757671]
+position = Vector2(715, 1034)

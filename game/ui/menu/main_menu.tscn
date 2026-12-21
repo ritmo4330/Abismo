@@ -1,0 +1,80 @@
+[gd_scene format=3 uid="uid://qyyt35714fu4"]
+
+[ext_resource type="Script" uid="uid://cwjajf0rkcmxg" path="res://game/ui/menu/main_menu.gd" id="1_yonvy"]
+[ext_resource type="Texture2D" uid="uid://e2pjjj083urs" path="res://assets/ui/board/cover.png" id="2_start_menu"]
+
+[ext_resource type="Script" uid="uid://nw4hwe3ycdcp" path="res://game/ui/menu/cover_button_style.gd" id="3_tag"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_click_area"]
+
+[node name="MainMenu" type="Control" unique_id=972216570]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_yonvy")
+
+[node name="BackGround" type="TextureRect" parent="." unique_id=598983416]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_start_menu")
+expand_mode = 1
+
+[node name="StartButton" type="Button" parent="." unique_id=1027788468]
+accessibility_name = "开始"
+layout_mode = 1
+script = ExtResource("3_tag")
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_click_area")
+flat = true
+
+[node name="LoadButton" type="Button" parent="." unique_id=802542024]
+accessibility_name = "回忆 · 读取存档"
+layout_mode = 1
+script = ExtResource("3_tag")
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_click_area")
+flat = true
+
+[node name="SettingsButton" type="Button" parent="." unique_id=91272213]
+accessibility_name = "设置"
+layout_mode = 1
+script = ExtResource("3_tag")
+focus_mode = 0
+mouse_filter = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_click_area")
+flat = true
+
+[node name="QuitButton" type="Button" parent="." unique_id=1836269467]
+accessibility_name = "退出"
+layout_mode = 1
+script = ExtResource("3_tag")
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_click_area")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_click_area")
+flat = true

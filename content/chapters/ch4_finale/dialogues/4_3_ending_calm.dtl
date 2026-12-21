@@ -1,0 +1,8 @@
+[background scene="res://game/dialogue/dialogic_color_background.tscn" arg="#000000ff" fade="1.5"]
+[style name="plain_text"]
+leave --All--
+神明打开了箱庭，朝内投下一瞥。梦境的碎片崩解，宣示棋局终焉。追寻真理的凡人，窥探认识的边界。不被认可的抉择，拟定命运的节点。此刻，时针回复原速，世界仍在正轨。
+set {Ending.Completed} = true
+set {Ending.Id} = "calm"
+[signal arg="flow:source_character_endings"]
+[end_timeline]

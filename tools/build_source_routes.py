@@ -1,10 +1,10 @@
 """Mechanical transcription of the plan's authored late-route paragraphs."""
 import re
 from pathlib import Path
-from import_source_text import ROOT, NS, read_doc, chunks, content, literal, normalize
+from import_source_text import ROOT, SOURCE_DIR, NS, read_doc, chunks, content, literal, normalize
 from repair_inherited_source_topics import build as repair_inherited_topics, retain_wu_topics
 
-PLAN = ROOT.parents[1] / '异数改编项目策划案.docx'
+PLAN = SOURCE_DIR / '异数改编项目策划案.docx'
 PARAS = [p['text'] for p in read_doc(PLAN)]
 NAMES = {'主角':'player','管家':'butler','末雨':'butler','乌停湘':'wu_ting_xiang','穆执':'mu_zhi','周崇安':'zhou_chong_an','林玖':'lin_jiu','钟歧':'zhong_qi','旁白':''}
 
@@ -25,22 +25,22 @@ def segment(start, end):
     return '\n'.join(paragraph(PARAS[i]) for i in range(start, end) if PARAS[i].strip() and not PARAS[i].startswith('（'))
 
 def write(relative, text):
-    path = ROOT / 'assets/dialogues' / relative
+    path = ROOT / 'content/chapters' / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text.strip() + '\n', encoding='utf-8')
 
 def build():
     repair_inherited_topics()
     # Only normalize the established old/new character-name mapping; never paraphrase.
-    for path in (ROOT / 'assets/dialogues').rglob('*.dtl'):
+    for path in (ROOT / 'content').rglob('*.dtl'):
         original = path.read_text(encoding='utf-8-sig')
         fixed = normalize(original)
         fixed = re.sub(r'(?m)^(\s*)主角：“(.*)”$', r'\1player: \2', fixed)
         if fixed != original:
             path.write_text(fixed, encoding='utf-8')
     # Flowchart 21: this question precedes the faith topic in every later menu.
-    for stem in ['ch1_snow_villa/1_6_mu', 'ch2_deepening/2_2_mu', 'ch2_deepening/2_5_mu']:
-        path = ROOT / 'assets/dialogues' / (stem + '.dtl')
+    for stem in ['ch1_snow_villa/dialogues/1_6_mu', 'ch2_deepening/dialogues/2_2_mu', 'ch2_deepening/dialogues/2_5_mu']:
+        path = ROOT / 'content/chapters' / (stem + '.dtl')
         text = path.read_text(encoding='utf-8')
         if '- 来到别墅的原因' not in text:
             text = text.replace('- 与死者的关系', '''- 来到别墅的原因
@@ -54,7 +54,7 @@ def build():
         text = text.replace('\t\tmu_zhi: 如今，上界教派已成为世界四大宗教之一。\n', '')
         path.write_text(text, encoding='utf-8')
     # Reported nightmares must be separately saved and cannot award repeat rewards.
-    first_butler = ROOT / 'assets/dialogues/ch1_snow_villa/1_6_butler.dtl'
+    first_butler = ROOT / 'content/chapters/ch1_snow_villa/dialogues/1_6_butler.dtl'
     first = first_butler.read_text(encoding='utf-8')
     first = re.sub(r'\t- 说出乌停湘的梦魇.*?(?=\t- )', '', first, flags=re.S)
     for name, npc, key in [('穆执','mu','Mu'),('周崇安','zhou','Zhou'),('林玖','lin','Lin'),('钟歧','zhong','Zhong')]:
@@ -67,7 +67,7 @@ def build():
     # The yellow source nodes explicitly defer help-pool authoring. Do not ship xxx.
     first = re.sub(r'- 关于帮助 .*?(?=- 暂时没有问题了\n\tbutler: 了解了。)', '', first, flags=re.S)
     first_butler.write_text(first, encoding='utf-8')
-    hall_path = ROOT / 'assets/dialogues/ch2_deepening/2_2_butler_hall.dtl'
+    hall_path = ROOT / 'content/chapters/ch2_deepening/dialogues/2_2_butler_hall.dtl'
     hall = hall_path.read_text(encoding='utf-8')
     if '- 关于委托\n' not in hall:
         request = first[first.index('- 关于委托'):first.rindex('- 暂时没有问题了')]
@@ -106,9 +106,9 @@ do FlowManager.open_source_darkroom()
 do FlowManager.set_dialogic_var("ButlerName", "末雨")
 [end_timeline]
 '''
-    write('ch3_transcend/3_1_route.dtl', route)
+    write('ch3_transcend/dialogues/3_1_route.dtl', route)
     # Source 31: the door memory has already been recreated before choice 21.
-    write('ch2_deepening/2_6_memory_fragments.dtl', '''[style name="default_visual_novel"]
+    write('ch2_deepening/dialogues/2_6_memory_fragments.dtl', '''[style name="default_visual_novel"]
 if {Affinity.Wu} <= 70:
 \tjump 私聊
 当你回到大厅时，乌停湘拉了拉你，似乎有话要说。
@@ -136,9 +136,9 @@ set {Ch2.MemoryFragments.Started} = true
 [signal arg="flow:ch2_memory_complete"]
 [end_timeline]''')
     # No rewritten condensed finale: append the exact accusation reactions.
-    reactions = (ROOT / 'assets/dialogues/ch2_deepening/2_6_accusation.dtl').read_text(encoding='utf-8')
+    reactions = (ROOT / 'content/chapters/ch2_deepening/dialogues/2_6_accusation.dtl').read_text(encoding='utf-8')
     reactions = reactions[reactions.index('if {Ch2.AccusedKiller}'):reactions.index('butler: 我相信侦探')]
-    write('ch3_transcend/3_2_source_accusation.dtl', '''[style name="default_visual_novel"]
+    write('ch3_transcend/dialogues/3_2_source_accusation.dtl', '''[style name="default_visual_novel"]
 do SaveManager.autosave_before_endings()
 do FlowManager.prepare_source_endings()
 if {SourcePlot.PerfectReady} == true and {Ch3.Route.Transcend} == true:
@@ -167,7 +167,7 @@ set {Ch3.Weapon.Fired} = true
     # Exact source summaries, followed by six independently evaluated endings.
     for name, idx in [('dust',986),('godslayer',988),('calm',990),('clear_snow',992)]:
         number = {'dust':1,'godslayer':2,'calm':3,'clear_snow':4}[name]
-        write(f'finale/4_{number}_ending_{name}.dtl', f'''[background scene="res://scenes/dialogic/dialogic_color_background.tscn" arg="#000000ff" fade="1.5"]
+        write(f'ch4_finale/dialogues/4_{number}_ending_{name}.dtl', f'''[background scene="res://game/dialogue/dialogic_color_background.tscn" arg="#000000ff" fade="1.5"]
 [style name="plain_text"]
 leave --All--
 {PARAS[idx]}
@@ -180,7 +180,7 @@ set {{Ending.Id}} = "{name}"
         for i, ending in enumerate(endings):
             sequence += [f'{"if" if i == 0 else "elif"} {{SourcePlot.Ending{npc.capitalize()}}} == "{ending}":', f'\tjump source_ending_{npc}_{ending}/']
     sequence += ['[signal arg="flow:ending_finished"]','[end_timeline]']
-    write('finale/source_character_endings.dtl', '\n'.join(sequence))
+    write('ch4_finale/dialogues/source_character_endings.dtl', '\n'.join(sequence))
     wu = '''[style name="default_visual_novel"]
 join wu_ting_xiang right
 do FlowManager.sync_source_plot()
@@ -241,8 +241,8 @@ wu_ting_xiang: 我会尽可能如实回答的。
 \twu_ting_xiang: 好，有什么别的疑问要记得和我交流哦。
 [signal arg="flow:exit_private_chat"]
 [end_timeline]'''
-    previous_wu = (ROOT / 'assets/dialogues/ch2_deepening/2_5_wu.dtl').read_text(encoding='utf-8')
-    write('ch3_transcend/3_source_wu.dtl', retain_wu_topics(previous_wu, wu))
+    previous_wu = (ROOT / 'content/chapters/ch2_deepening/dialogues/2_5_wu.dtl').read_text(encoding='utf-8')
+    write('ch3_transcend/dialogues/3_source_wu.dtl', retain_wu_topics(previous_wu, wu))
     # Flowchart 38 retains earlier questions and adds these authored responses.
     architect_lines = {
         'mu': ('mu_zhi', '祂就是我们教会所信奉的神明，但我感觉……见到祂时我并没有预想中那么激动。我的虔诚对祂而言似乎不值一提，祂甚至没有因此多看我一眼。我……我还需要想想……'),
@@ -250,14 +250,14 @@ wu_ting_xiang: 我会尽可能如实回答的。
         'lin': ('lin_jiu', '我只知道，我不想死……乌停湘愿意帮助我们，才选择告诉我们真相。但是，我们要怎么样才能阻止祂？'),
     }
     for npc, (speaker, line) in architect_lines.items():
-        previous = (ROOT / f'assets/dialogues/ch2_deepening/2_5_{npc}.dtl').read_text(encoding='utf-8')
+        previous = (ROOT / f'content/chapters/ch2_deepening/dialogues/2_5_{npc}.dtl').read_text(encoding='utf-8')
         topic = f'''- 关于建构师 | [if {{SourcePlot.{npc.capitalize()}Architect}} != true and {{Ch3.Route.Correction}} != true]
 \t{speaker}: {line}
 \tset {{SourcePlot.{npc.capitalize()}Architect}} = true
 \tjump 选择
 '''
-        write(f'ch3_transcend/3_source_{npc}.dtl', previous.replace('- 暂时没有问题了', topic + '- 暂时没有问题了'))
-    zhong = (ROOT / 'assets/dialogues/ch2_deepening/2_5_zhong.dtl').read_text(encoding='utf-8')
+        write(f'ch3_transcend/dialogues/3_source_{npc}.dtl', previous.replace('- 暂时没有问题了', topic + '- 暂时没有问题了'))
+    zhong = (ROOT / 'content/chapters/ch2_deepening/dialogues/2_5_zhong.dtl').read_text(encoding='utf-8')
     new_topics = '''- 关于建构师 | [if {SourcePlot.ZhongArchitect} != true and {Ch3.Route.Correction} != true]
 \tzhong_qi: 他就是我们世界的建构者，也是他设下了环状弦，将所有探索世界之理的人无情抹除。如果有任何机会做出反抗，我一定不会无动于衷。如果你不打算帮我，我会自己去找。
 \tset {SourcePlot.ZhongArchitect} = true
@@ -288,10 +288,10 @@ set {Ch3.Weapon.Agreed} = true
 你同意了他的计划，把手枪交给了他。接下来，去找那个建构师，让他理解一下箱庭中人的抗争。
 [signal arg="flow:exit_private_chat"]
 [end_timeline]\n'''
-    write('ch3_transcend/3_source_zhong.dtl', zhong)
+    write('ch3_transcend/dialogues/3_source_zhong.dtl', zhong)
     # Use the same source menu and exact confirmation; never return to the old finale.
-    butler = (ROOT / 'assets/dialogues/ch2_deepening/2_2_butler_hall.dtl').read_text(encoding='utf-8')
-    write('ch3_transcend/3_source_butler.dtl', butler[butler.index('label 自由调查'):].join(['[style name="default_visual_novel"]\njoin butler left\n', '']))
+    butler = (ROOT / 'content/chapters/ch2_deepening/dialogues/2_2_butler_hall.dtl').read_text(encoding='utf-8')
+    write('ch3_transcend/dialogues/3_source_butler.dtl', butler[butler.index('label 自由调查'):].join(['[style name="default_visual_novel"]\njoin butler left\n', '']))
     print('Transcribed three route introductions, three accusation outcomes and four source summaries.')
 
 if __name__ == '__main__':
