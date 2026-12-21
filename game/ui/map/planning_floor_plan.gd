@@ -1,6 +1,7 @@
 extends Control
 
 signal location_selected(room_id: String)
+const ROUTES = preload("res://game/ui/map/villa_map_routes.gd")
 const STYLE = preload("res://game/ui/theme/casebook_style.gd")
 # Coordinates transcribed from the two plans in section 3.1.1 of the supplied
 # DOCX (word/media/image9.png, image10.png). Character aliases are modernized.
@@ -54,11 +55,8 @@ func _ready() -> void:
 	add_child(_legend)
 	_layout()
 
-static func canonical(id: String) -> String:
-	return {"ch1_study": "shu_fang", "ch1_crime_scene_lin_room": "room_lin_jiu"}.get(id, id)
-
 func configure(room_id: String, destinations: Dictionary) -> void:
-	current_room = canonical(room_id)
+	current_room = ROUTES.canonical(room_id)
 	available = destinations
 	if ROOMS.has(current_room): shown_floor = int(ROOMS[current_room][1])
 	_layout()

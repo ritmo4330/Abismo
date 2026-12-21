@@ -131,7 +131,7 @@ func travel(id: String) -> bool:
 	if id.begins_with("view:"):
 		check(manager.get_static_art_view() == id.trim_prefix("view:"), "Map click changes service view: " + id)
 	else:
-		check(load("res://game/ui/map/planning_floor_plan.gd").canonical(actual) == id, "Map click reaches " + id)
+		check(load("res://game/ui/map/villa_map_routes.gd").canonical(actual) == id, "Map click reaches " + id)
 	check(not hub.map_open and not paused, "Map travel releases pause: " + id)
 	travel_count += 1
 	hub.show_exploration()

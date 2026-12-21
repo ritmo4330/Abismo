@@ -10,7 +10,7 @@ extends Interactable
 
 
 func interact(_player: Player) -> void:
-	if _should_block_room_exit():
+	if FlowManager.is_current_room_exit_blocked():
 		return
 
 	if not required_flag.is_empty() and not DataManager.has_flag(required_flag):
@@ -27,32 +27,16 @@ func interact(_player: Player) -> void:
 		return
 
 	_play_open_sfx()
-	if _request_standalone_scene_change():
-		return
-	EventBus.scene_change_requested.emit(target_scene_path, target_spawn_point)
+	FlowManager.request_scene(target_scene_path, target_spawn_point)
 
 
 func _play_open_sfx() -> void:
-	if open_sfx_id.is_empty():
-		return
-	if AudioManager == null:
-		return
-	if not AudioManager.has_method("play_sfx"):
-		return
-	AudioManager.play_sfx(open_sfx_id)
+	if not open_sfx_id.is_empty():
+		AudioManager.play_sfx(open_sfx_id)
 
 
-func _should_block_room_exit() -> bool:
-	if FlowManager == null:
-		return false
-	return FlowManager.is_current_room_exit_blocked()
-
-
-func _request_standalone_scene_change() -> bool:
-	if FlowManager == null:
-		return false
-	if SceneManager == null or not SceneManager.has_method("is_initialized"):
-		return false
-	if SceneManager.is_initialized():
-		return false
-	return FlowManager.request_scene(target_scene_path, target_spawn_point)
+func destination_id() -> String:
+	var path := target_scene_path
+	if path.begins_with("uid://"):
+		path = ResourceUID.get_id_path(ResourceUID.text_to_id(path))
+	return path.get_file().get_basename()

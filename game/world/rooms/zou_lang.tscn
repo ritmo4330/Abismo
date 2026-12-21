@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_giep8"]
 [ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="2_giep8"]
-[ext_resource type="Script" uid="uid://w4c4wuwddlye" path="res://game/world/interaction/passage.gd" id="3_ufhcl"]
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ro5ho"]
 size = Vector2(61.5, 210.35156)
 
@@ -18,7 +17,8 @@ npc_spawn_scale = Vector2(4.5, 4.5)
 [node name="Doors" type="Node2D" parent="Scene" unique_id=1136796687]
 
 [node name="Hall" type="Area2D" parent="Scene/Doors" unique_id=1778186883]
-script = ExtResource("3_ufhcl")
+script = ExtResource("2_giep8")
+open_sfx_id = ""
 target_scene_path = "uid://4k1fp08quy17"
 target_spawn_point = "SpawnFromZouLang"
 
@@ -71,5 +71,3 @@ position = Vector2(342, 637)
 
 [node name="Butler" type="Marker2D" parent="NPCSpawnPoints" unique_id=493368399]
 position = Vector2(345, 1177)
-
-[connection signal="body_entered" from="Scene/Doors/Hall" to="Scene/Doors/Hall" method="_on_body_entered"]

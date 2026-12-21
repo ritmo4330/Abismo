@@ -10,6 +10,8 @@ const ROUTES = preload("res://game/ui/map/villa_map_routes.gd")
 const SOURCE = preload("res://game/world/interaction/source_investigation.gd")
 const CANVAS := Vector2(1920, 1080)
 const TOKEN := "investigation_map"
+const CHARACTER_NAMES := {"butler": "管家", "meta": "梅塔", "mu": "穆执", "zhou": "周崇安", "lin": "林玖", "wu": "乌停湘", "zhong": "钟歧"}
+const INTRO_KEYS := {"mu": "Mu", "zhou": "Zhou", "lin": "Lin", "wu": "Wu", "zhong": "Zhong"}
 const PORTRAITS := {
 	"butler": "res://assets/portraits/butler_neutral.png",
 	"meta": "res://assets/portraits/meta_neutral.png",
@@ -268,8 +270,8 @@ func room_loaded() -> void:
 	if _pending_subconscious_room == String(_host._current_room.get("room_id")):
 		call_deferred("_finish_subconscious_travel")
 
-func refresh() -> void:
-	_sync_context_portrait()
+func refresh(reroll: bool = false) -> void:
+	_sync_context_portrait(reroll)
 	if _reasoning(): mode = "home"
 	_paper.visible = mode != "explore"
 	_dock.visible = mode == "explore"
@@ -309,15 +311,13 @@ func _refresh_task() -> void:
 
 func show_home() -> void:
 	mode = "home"
-	_sync_context_portrait(true)
-	refresh()
+	refresh(true)
 	InteractionFeedback.play_panel_toggle()
 
 func show_dialogues() -> void:
 	if not FlowManager.is_player_interface_available() or _reasoning(): return
 	mode = "talk"
-	_sync_context_portrait(true)
-	refresh()
+	refresh(true)
 	InteractionFeedback.play_panel_toggle()
 
 func show_exploration() -> void:
@@ -350,10 +350,13 @@ func preview_character(id: String) -> void:
 	_portrait_tween.tween_property(_portrait, "modulate", Color(1, 0.985, 0.96, 1), 0.18)
 
 func _refresh_portrait_name() -> void:
-	var names := {"butler": "管家", "meta": "梅塔", "mu": "穆执", "zhou": "周崇安", "lin": "林玖", "wu": "乌停湘", "zhong": "钟歧"}
-	var intro: String = {"mu": "Mu", "zhou": "Zhou", "lin": "Lin", "wu": "Wu", "zhong": "Zhong"}.get(_preview_id, "")
-	var known := intro.is_empty() or bool(FlowManager.get_dialogic_var("Ch1.NPCIntro.%s.Introed" % intro, false))
-	_portrait_name.text = String(names.get(_preview_id, "")) if known else "？？？"
+	_portrait_name.text = character_label(_preview_id)
+
+func character_label(id: String) -> String:
+	var intro: String = INTRO_KEYS.get(id, "")
+	if not intro.is_empty() and not bool(FlowManager.get_dialogic_var("Ch1.NPCIntro.%s.Introed" % intro, false)):
+		return "？？？"
+	return String(CHARACTER_NAMES.get(id, "？？？"))
 
 func install_portrait(button: Button, npc: NpcDialogue) -> void:
 	button.mouse_entered.connect(preview_character.bind(npc.npc_id))
@@ -367,7 +370,10 @@ func _portrait_candidates() -> Array[String]:
 	if step.begins_with("ch1_1_") or FlowManager.get_current_chapter_id() == "ch0_prologue": return candidates
 	var art: Node = room.get_node_or_null("StaticRoomArt")
 	if art != null and String(art.current_view) not in ["", "hall", "villa"]: return candidates
-	for node: Node in room.find_children("*", "Area2D", true, false):
+	if not SceneManager.is_investigation_room(room): return candidates
+	var actors: Node = room.get_dynamic_actors_root()
+	if actors == null: return candidates
+	for node: Node in actors.get_children():
 		if node is NpcDialogue and not node.is_queued_for_deletion() and PORTRAITS.has(node.npc_id) and not candidates.has(node.npc_id):
 			candidates.append(node.npc_id)
 	return candidates
@@ -395,18 +401,13 @@ func _sync_context_portrait(reroll: bool = false) -> void:
 func open_map(task_page: bool = false) -> void:
 	if not FlowManager.is_player_interface_available(): return
 	if not task_page and not FlowManager.is_free_investigation_active(): return
-	_host._refresh_navigation()
+	var doors: Array[Door] = _host._refresh_navigation()
 	_destinations.clear()
 	var locked: bool = task_page or FlowManager.get_current_step_id() in ["ch1_1_study_free_investigation", "ch1_3_intro_hall"]
 	if not locked:
-		for node: Node in _host._current_room.find_children("*", "Area2D", true, false):
-			if _host._is_navigation_action(node):
-				var path_value: Variant = node.get("target_scene_path")
-				if path_value == null: continue
-				var path := String(path_value)
-				if path.is_empty(): continue
-				if path.begins_with("uid://"): path = ResourceUID.get_id_path(ResourceUID.text_to_id(path))
-				_destinations[PLAN.canonical(path.get_file().get_basename())] = node
+		for door: Door in doors:
+			if not door.target_scene_path.is_empty():
+				_destinations[ROUTES.canonical(door.destination_id())] = door
 	for button: Node in _host._navigation_row.get_children():
 		(button as Button).disabled = locked
 	var room_id: String = String(_host._current_room.get("room_id"))
@@ -463,10 +464,13 @@ func _toggle_map_space() -> void:
 	_space_toggle.text = "别墅" if subconscious else "潜意识"
 	_map_overlay.set_title("潜意识 · 房间" if subconscious else "别墅 · 平面图")
 	_host._navigation_row.get_parent().visible = not subconscious
+	if not subconscious: return
+	var room_id := String(_host._current_room.get("room_id"))
+	var routes := ROUTES.reachable(room_id)
 	for child: Node in _dream_locations.get_children():
 		if child is Button:
 			var id := String(child.name).trim_prefix("Subconscious_")
-			child.disabled = id != String(_host._current_room.get("room_id")) and not ROUTES.reachable(String(_host._current_room.get("room_id"))).has(id)
+			child.disabled = id != room_id and not routes.has(id)
 
 func _enter_subconscious_room(room_id: String) -> void:
 	if not SOURCE.available(): return

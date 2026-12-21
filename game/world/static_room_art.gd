@@ -145,17 +145,18 @@ func configure_interactable(item: Interactable) -> void:
 			item.input_pickable = item.visible
 	elif config.get("objects", {}).has(String(item.name)):
 		data = config["objects"][String(item.name)]
-	elif item is Door or item is Passage:
+	elif item is Door:
+		var destination: String = item.destination_id()
 		if String(item.name) == "ChuWuJian" and config.has("views"):
 			item.set_meta("static_art_view", "storeroom")
 			data = [0.25, 0.36, 0.11, 0.46]
-		elif _door_destination(item) == room.scene_file_path.get_file().get_basename() and String(item.get("flow_signal_name") if item is Door else "").is_empty():
+		elif destination == room.scene_file_path.get_file().get_basename() and item.flow_signal_name.is_empty():
 			item.hide()
 			item.input_pickable = false
 			_hotspots.erase(item.get_instance_id())
 			return
 		else:
-			data = _door_rect(item)
+			data = config.get("doors", {}).get(destination, config.get("exit", []))
 		item.visible = current_view in ["", "villa"] or current_view == String(config.get("asset", ""))
 		item.input_pickable = item.visible
 	if data.size() != 4:
@@ -184,21 +185,6 @@ func configure_interactable(item: Interactable) -> void:
 			collision.shape = shape
 	if item.has_method("_refresh_highlight"):
 		item.call("_refresh_highlight")
-
-
-func _door_rect(item: Interactable) -> Array:
-	return config.get("doors", {}).get(_door_destination(item), config.get("exit", []))
-
-
-func _door_destination(item: Interactable) -> String:
-	var path_value: Variant = item.get("target_scene_path")
-	var destination: String = ""
-	if path_value != null and not String(path_value).is_empty():
-		var path: String = String(path_value)
-		if path.begins_with("uid://"):
-			path = ResourceUID.get_id_path(ResourceUID.text_to_id(path))
-		destination = path.get_file().get_basename()
-	return destination
 
 
 func get_views() -> Dictionary:
