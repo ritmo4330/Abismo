@@ -2,13 +2,14 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-DOWNLOADS = Path('C:/Users/LEGION/Downloads')
+SOURCE_DIR = Path(os.environ.get('ABISMO_SOURCE_DIR', ROOT / '.sources'))
 NS = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
 W = '{' + NS['w'] + '}'
 ALIASES = {'穆暌信': '穆执', '松林夕': '周崇安', '苏溟玖': '林玖', '夏中清': '钟歧', '夏月': '钟岳', '苏姐姐': '林姐姐', '松院长': '周院长', '松叔叔': '周叔叔'}
@@ -50,7 +51,7 @@ def read_doc(path):
     return result
 
 def content(key):
-    return [normalize(p['text']) for p in read_doc(DOWNLOADS / (SOURCES[key] + '.docx'))]
+    return [normalize(p['text']) for p in read_doc(SOURCE_DIR / (SOURCES[key] + '.docx'))]
 
 def section_map(lines):
     result, current = {}, None
@@ -79,18 +80,18 @@ def timeline(lines):
     return '[style name="plain_text"]\nleave --All--\n' + '\n'.join(part for line in lines if line.strip() for part in chunks(line)) + '\n[end_timeline]\n'
 
 def build():
-    out = ROOT / 'assets/data/source_text'
+    out = ROOT / 'content/source_text'
     out.mkdir(parents=True, exist_ok=True)
     manifest = {}
     for key, name in SOURCES.items():
-        path = DOWNLOADS / (name + '.docx')
+        path = SOURCE_DIR / (name + '.docx')
         paragraphs = read_doc(path)
         data = {'source': name + '.docx', 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'paragraphs': paragraphs}
         (out / (key + '.json')).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         manifest[key] = {'source': data['source'], 'sha256': data['sha256'], 'paragraphs': len(paragraphs)}
         if key.startswith('ending_'):
             npc = key.removeprefix('ending_')
-            directory = ROOT / 'assets/dialogues/finale/source'
+            directory = ROOT / 'content/chapters/ch4_finale/dialogues/endings'
             directory.mkdir(parents=True, exist_ok=True)
             for section, lines in section_map(content(key)).items():
                 suffix = {'死亡结局':'death','遗忘结局':'forget','完美结局':'perfect','苏醒结局':'wake','诀别结局':'farewell','回归结局':'return','谒见结局':'audience'}[section]
@@ -99,7 +100,7 @@ def build():
                     lines = [line.replace('蕊期', '{PlayerName}') for line in lines]
                 (directory / f'source_ending_{npc}_{suffix}.dtl').write_text(timeline(lines).replace('[end_timeline]', 'return'), encoding='utf-8')
         if key.startswith('nightmare_'):
-            directory = ROOT / 'assets/dialogues/source'
+            directory = ROOT / 'content/shared/dialogues'
             directory.mkdir(parents=True, exist_ok=True)
             (directory / f'source_{key}.dtl').write_text(timeline(content(key)[1:]), encoding='utf-8')
     (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
@@ -114,7 +115,7 @@ if __name__ == '__main__':
     parser.add_argument('end', type=int, nargs='?', default=9999)
     args = parser.parse_args()
     if args.key:
-        for i, p in enumerate(read_doc(DOWNLOADS / (SOURCES[args.key] + '.docx'))):
+        for i, p in enumerate(read_doc(SOURCE_DIR / (SOURCES[args.key] + '.docx'))):
             if args.start <= i < args.end:
                 print(f'{i}: {p["text"]}')
     else:

@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://ccl8eewn4sv0x"]
+
+[ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_6r6pw"]
+[ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="3_cnne0"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_byqoy"]
+size = Vector2(230, 84.5)
+
+[node name="RoomMuZhi" type="Node2D" unique_id=1315035317]
+y_sort_enabled = true
+script = ExtResource("1_6r6pw")
+room_id = "room_mu_zhi"
+camera_bounds = Rect2(0, 0, 1465.5, 1354)
+player_spawn_scale = Vector2(2.25, 2.25)
+player_speed_scale = 1.5
+npc_spawn_scale = Vector2(4.5, 4.5)
+
+[node name="Scene" type="Node2D" parent="." unique_id=72041566]
+
+[node name="Door" type="Area2D" parent="Scene" unique_id=278754570]
+script = ExtResource("3_cnne0")
+target_scene_path = "uid://c4rbw46jkpav"
+target_spawn_point = "SpawnFromMu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Door" unique_id=1103375344]
+position = Vector2(553, 1316)
+shape = SubResource("RectangleShape2D_byqoy")
+
+[node name="NPCSpawnPoints" type="Node2D" parent="." unique_id=1480416391]
+
+[node name="Butler" type="Marker2D" parent="NPCSpawnPoints"]
+position = Vector2(566, 935)
+
+[node name="DynamicActors" type="Node2D" parent="." unique_id=497154312]
+y_sort_enabled = true
+
+[node name="ClueSpawnPoints" type="Node2D" parent="." unique_id=419077449]
+
+[node name="BedSheet" type="Marker2D" parent="ClueSpawnPoints" unique_id=986227795]
+position = Vector2(1011, 981)
+
+[node name="DynamicClues" type="Node2D" parent="." unique_id=1971821773]
+y_sort_enabled = true
+
+[node name="SpawnFromF2" type="Marker2D" parent="." unique_id=1074254759]
+position = Vector2(554, 1207)

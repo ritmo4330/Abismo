@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ClueData" format=3]
+
+[ext_resource type="Script" uid="uid://cbkmf2phn35d3" path="res://game/data/clue_data.gd" id="1_ufucf"]
+
+[resource]
+script = ExtResource("1_ufucf")
+id = "1_testimony_9_lin"
+title = "林玖关于灯塔木雕的描述"
+description = "林玖：“那是我做的木雕，如果你要问我为什么会带在身上的话，你就理解成一种心理安慰吧。”"
+chapter_id = "1"
+room_id = "hui_ke_ting"
+category_path = PackedStringArray("雪墅", "口供线索", "最初的私聊")
+tags = PackedStringArray("chapter_1", "snow_villa", "testimony", "lin", "private_chat")
+clue_type = "testimony"
+is_conclusion = false
+highlight_visible = false
+parent_clue_id = ""
+child_clue_ids = PackedStringArray()
+metadata/_custom_type_script = "uid://cbkmf2phn35d3"

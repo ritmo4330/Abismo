@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://bo5lkw5a0rafo"]
+
+[ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_4ftjg"]
+[ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="6_5nqrd"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_byqoy"]
+size = Vector2(237, 84.5)
+
+[node name="RoomLinJiu" type="Node2D" unique_id=1315035317]
+y_sort_enabled = true
+script = ExtResource("1_4ftjg")
+room_id = "room_lin_jiu"
+camera_bounds = Rect2(0, 0, 1465.5, 1354)
+player_spawn_scale = Vector2(2.25, 2.25)
+player_speed_scale = 1.5
+npc_spawn_scale = Vector2(4.5, 4.5)
+debug_step_id = "ch1_4_first_search"
+
+[node name="Scene" type="Node2D" parent="." unique_id=72041566]
+
+[node name="Door" type="Area2D" parent="Scene" unique_id=278754570]
+script = ExtResource("6_5nqrd")
+target_scene_path = "uid://c4rbw46jkpav"
+target_spawn_point = "SpawnFromLin"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Door" unique_id=1103375344]
+position = Vector2(554.5, 1318)
+shape = SubResource("RectangleShape2D_byqoy")
+
+[node name="SpawnFromF2" type="Marker2D" parent="Scene" unique_id=1074254759]
+position = Vector2(555, 1222)
+
+[node name="NPCSpawnPoints" type="Node2D" parent="." unique_id=1480416391]
+
+[node name="Butler" type="Marker2D" parent="NPCSpawnPoints" unique_id=1004671261]
+position = Vector2(740, 1030)
+
+[node name="DynamicActors" type="Node2D" parent="." unique_id=497154312]
+y_sort_enabled = true
+
+[node name="ClueSpawnPoints" type="Node2D" parent="." unique_id=419077449]
+
+[node name="DeskPentagramPaper" type="Marker2D" parent="ClueSpawnPoints" unique_id=1694926220]
+position = Vector2(408, 597)
+
+[node name="BedStunGun" type="Marker2D" parent="ClueSpawnPoints" unique_id=741436153]
+position = Vector2(956, 1078)
+
+[node name="BedDownJacket" type="Marker2D" parent="ClueSpawnPoints" unique_id=1441776812]
+position = Vector2(1098, 952)
+
+[node name="CarpetDragMarks" type="Marker2D" parent="ClueSpawnPoints"]
+position = Vector2(1010, 1040)
+
+[node name="DoorLock" type="Marker2D" parent="ClueSpawnPoints" unique_id=2052656847]
+position = Vector2(389, 1167)
+
+[node name="WindowKey" type="Marker2D" parent="ClueSpawnPoints" unique_id=1294333164]
+position = Vector2(662, 607)
+
+[node name="WardrobeBlood" type="Marker2D" parent="ClueSpawnPoints"]
+position = Vector2(1215, 715)
+
+[node name="MissingBody" type="Marker2D" parent="ClueSpawnPoints"]
+position = Vector2(1215, 715)
+
+[node name="DynamicClues" type="Node2D" parent="." unique_id=1971821773]
+y_sort_enabled = true

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ClueData" format=3]
+
+[ext_resource type="Script" uid="uid://cbkmf2phn35d3" path="res://game/data/clue_data.gd" id="1_ufucf"]
+
+[resource]
+script = ExtResource("1_ufucf")
+id = "2_wu_2"
+title = "上锁的密码本"
+description = "书桌的抽屉里有一本密码本，被上锁。密码为四位数。"
+chapter_id = "2"
+room_id = "wu"
+category_path = PackedStringArray("梦墅", "乌停湘房间")
+tags = PackedStringArray("chapter_2", "dream_villa", "scene")
+clue_type = "scene_evidence"
+is_conclusion = false
+highlight_visible = true
+parent_clue_id = ""
+child_clue_ids = PackedStringArray()
+metadata/_custom_type_script = "uid://cbkmf2phn35d3"

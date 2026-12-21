@@ -1,0 +1,140 @@
+[gd_scene format=3 uid="uid://c4rbw46jkpav"]
+
+[ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_ydu0m"]
+[ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="4_eu8ld"]
+[ext_resource type="Script" uid="uid://w4c4wuwddlye" path="res://game/world/interaction/passage.gd" id="5_m8j1w"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ia6ke"]
+size = Vector2(260, 34)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_qslkk"]
+size = Vector2(38, 273)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_eu8ld"]
+size = Vector2(169, 293.57813)
+
+[node name="Floor2" type="Node2D" unique_id=790534765]
+y_sort_enabled = true
+script = ExtResource("1_ydu0m")
+room_id = "floor2"
+camera_bounds = Rect2(0, 0, 3036, 2039)
+player_spawn_scale = Vector2(2.25, 2.25)
+player_speed_scale = 1.5
+npc_spawn_scale = Vector2(4.5, 4.5)
+
+[node name="Scene" type="Node2D" parent="." unique_id=408395029]
+
+[node name="Doors" type="Node2D" parent="Scene" unique_id=1067666787]
+
+[node name="HallLeft" type="Area2D" parent="Scene/Doors" unique_id=1171518174]
+script = ExtResource("5_m8j1w")
+target_scene_path = "uid://4k1fp08quy17"
+target_spawn_point = "SpawnFromFloor2Left"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/HallLeft" unique_id=1760409944]
+position = Vector2(820, 704)
+shape = SubResource("RectangleShape2D_ia6ke")
+
+[node name="HallRight" type="Area2D" parent="Scene/Doors" unique_id=2011165499]
+script = ExtResource("5_m8j1w")
+target_scene_path = "uid://4k1fp08quy17"
+target_spawn_point = "SpawnFromFloor2Right"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/HallRight" unique_id=1831483847]
+position = Vector2(1842, 704)
+shape = SubResource("RectangleShape2D_ia6ke")
+
+[node name="RoomZhou" type="Area2D" parent="Scene/Doors" unique_id=1713368441]
+script = ExtResource("4_eu8ld")
+target_scene_path = "uid://c2w1luor4yt1f"
+target_spawn_point = "SpawnFromF2"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/RoomZhou" unique_id=170077714]
+position = Vector2(227, 1467.5)
+shape = SubResource("RectangleShape2D_qslkk")
+
+[node name="RoomWu" type="Area2D" parent="Scene/Doors" unique_id=1978153615]
+position = Vector2(1, 5)
+script = ExtResource("4_eu8ld")
+target_scene_path = "uid://bgug2736oj2pc"
+target_spawn_point = "SpawnFromF2"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/RoomWu" unique_id=946260033]
+position = Vector2(2415, 1491)
+shape = SubResource("RectangleShape2D_qslkk")
+
+[node name="RoomLin" type="Area2D" parent="Scene/Doors" unique_id=1043453957]
+position = Vector2(1, 5)
+script = ExtResource("4_eu8ld")
+target_scene_path = "uid://bo5lkw5a0rafo"
+target_spawn_point = "SpawnFromF2"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/RoomLin" unique_id=2091161006]
+position = Vector2(2411, 623)
+shape = SubResource("RectangleShape2D_qslkk")
+
+[node name="RoomZhong" type="Area2D" parent="Scene/Doors" unique_id=1191316066]
+position = Vector2(1, 5)
+script = ExtResource("4_eu8ld")
+target_scene_path = "uid://815pkioyw10y"
+target_spawn_point = "SpawnFromF2"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/RoomZhong" unique_id=1324248689]
+position = Vector2(222, 821)
+shape = SubResource("RectangleShape2D_qslkk")
+
+[node name="RoomMu" type="Area2D" parent="Scene/Doors" unique_id=449322234]
+position = Vector2(1, 5)
+script = ExtResource("4_eu8ld")
+target_scene_path = "uid://ccl8eewn4sv0x"
+target_spawn_point = "SpawnFromF2"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/RoomMu" unique_id=1970167006]
+position = Vector2(1952, 263)
+shape = SubResource("RectangleShape2D_eu8ld")
+
+[node name="RoomMeta" type="Area2D" parent="Scene/Doors" unique_id=1439926350]
+position = Vector2(1, 5)
+script = ExtResource("4_eu8ld")
+target_scene_path = "uid://b74holno7ii6f"
+target_spawn_point = "SpawnFromF2"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Doors/RoomMeta" unique_id=1173143567]
+position = Vector2(1387, 261)
+shape = SubResource("RectangleShape2D_eu8ld")
+
+[node name="SpawnPoints" type="Node2D" parent="." unique_id=1327913692]
+
+[node name="SpawnFromHallLeft" type="Marker2D" parent="SpawnPoints" unique_id=1911974858]
+position = Vector2(790, 634)
+
+[node name="SpawnFromHallRight" type="Marker2D" parent="SpawnPoints" unique_id=2055269365]
+position = Vector2(1856, 642)
+
+[node name="SpawnFromZhou" type="Marker2D" parent="SpawnPoints" unique_id=1385526887]
+position = Vector2(347, 1476)
+
+[node name="SpawnFromWu" type="Marker2D" parent="SpawnPoints" unique_id=389426969]
+position = Vector2(2317, 1526)
+
+[node name="SpawnFromZhong" type="Marker2D" parent="SpawnPoints" unique_id=31141947]
+position = Vector2(307, 836)
+
+[node name="SpawnFromLin" type="Marker2D" parent="SpawnPoints" unique_id=1498219061]
+position = Vector2(2303, 646)
+
+[node name="SpawnFromMu" type="Marker2D" parent="SpawnPoints" unique_id=1328519229]
+position = Vector2(1961, 495)
+
+[node name="SpawnFromMeta" type="Marker2D" parent="SpawnPoints" unique_id=618004939]
+position = Vector2(1390, 489)
+
+[node name="NPCSpawnPoints" type="Node2D" parent="." unique_id=790493581]
+
+[node name="Butler" type="Marker2D" parent="NPCSpawnPoints" unique_id=2018863964]
+position = Vector2(792, 524)
+
+[node name="DynamicActors" type="Node2D" parent="." unique_id=1789960558]
+y_sort_enabled = true
+
+[connection signal="body_entered" from="Scene/Doors/HallLeft" to="Scene/Doors/HallLeft" method="_on_body_entered"]
+[connection signal="body_entered" from="Scene/Doors/HallRight" to="Scene/Doors/HallRight" method="_on_body_entered"]

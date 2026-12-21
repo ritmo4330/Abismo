@@ -11,27 +11,27 @@ config_version=5
 [application]
 
 config/name="Abismo"
-run/main_scene="res://scenes/UI/main_menu.tscn"
+run/main_scene="res://game/ui/menu/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 config/icon="uid://bmxqm8cbbldj"
 
 [autoload]
 
-EventBus="*res://scripts/event_bus.gd"
-DataManager="*res://scripts/data_manager.gd"
+EventBus="*res://game/core/event_bus.gd"
+DataManager="*res://game/data/data_manager.gd"
 Transition="*uid://c5g7yq8ccn6pt"
-SceneManager="*res://scripts/scenes/scene_manager.gd"
-GameManager="*res://scripts/game_manager.gd"
+SceneManager="*res://game/world/scene_manager.gd"
+GameManager="*res://game/core/game_manager.gd"
 Dialogic="*uid://ds2q0uclmolvu"
-DialogueManager="*res://scripts/dialogue/dialogue_manager.gd"
-FlowManager="*res://scripts/flow/flow_manager.gd"
-CluePlacementManager="*res://scripts/clues/clue_placement_manager.gd"
-AudioManager="*res://scripts/audio/audio_manager.gd"
-ToastManager="*res://scripts/UI/toast_manager.gd"
-SaveManager="*res://scripts/save_manager.gd"
-TextSpeedManager="*res://scripts/text_speed_manager.gd"
-InteractionFeedback="*res://scripts/UI/interaction_feedback.gd"
+DialogueManager="*res://game/dialogue/dialogue_manager.gd"
+FlowManager="*res://game/flow/flow_manager.gd"
+CluePlacementManager="*res://game/world/interaction/clue_placement_manager.gd"
+AudioManager="*res://game/audio/audio_manager.gd"
+ToastManager="*res://game/ui/panels/toast_manager.gd"
+SaveManager="*res://game/core/save_manager.gd"
+TextSpeedManager="*res://game/dialogue/text_speed_manager.gd"
+InteractionFeedback="*res://game/ui/investigation/interaction_feedback.gd"
 
 [dialogic]
 
@@ -40,141 +40,140 @@ history/simple_history_save=true
 history/visited_event_history_enabled=true
 history/save_on_save=true
 directories/dch_directory={
-"butler": "res://assets/characters/npcs/butler.dch",
-"lin_jiu": "res://assets/characters/npcs/lin_jiu.dch",
-"meta": "res://assets/characters/npcs/meta.dch",
-"mu_zhi": "res://assets/characters/npcs/mu_zhi.dch",
-"player": "res://assets/characters/player.dch",
-"wu_ting_xiang": "res://assets/characters/npcs/wu_ting_xiang.dch",
-"zhong_qi": "res://assets/characters/npcs/zhong_qi.dch",
-"zhou_chong_an": "res://assets/characters/npcs/zhou_chong_an.dch"
+"butler": "res://content/characters/butler.dch",
+"lin_jiu": "res://content/characters/lin_jiu.dch",
+"meta": "res://content/characters/meta.dch",
+"mu_zhi": "res://content/characters/mu_zhi.dch",
+"player": "res://content/characters/player.dch",
+"shi_jin": "res://content/characters/shi_jin.dch",
+"wu_ting_xiang": "res://content/characters/wu_ting_xiang.dch",
+"zhong_qi": "res://content/characters/zhong_qi.dch",
+"zhou_chong_an": "res://content/characters/zhou_chong_an.dch"
 }
 directories/dtl_directory={
-"0_1_identity": "res://assets/dialogues/ch0_prologue/0_1_identity.dtl",
-"0_2_hall_arrival": "res://assets/dialogues/ch0_prologue/0_2_hall_arrival.dtl",
-"0_2_hall_memory": "res://assets/dialogues/ch0_prologue/0_2_hall_memory.dtl",
-"0_2_prologue": "res://assets/dialogues/ch0_prologue/0_2_prologue.dtl",
-"0_2_snow_camp_arrival": "res://assets/dialogues/ch0_prologue/0_2_snow_camp_arrival.dtl",
-"0_2_snow_path_arrival": "res://assets/dialogues/ch0_prologue/0_2_snow_path_arrival.dtl",
-"0_2_snow_path_interlude": "res://assets/dialogues/ch0_prologue/0_2_snow_path_interlude.dtl",
-"0_2_villa_door_knock": "res://assets/dialogues/ch0_prologue/0_2_villa_door_knock.dtl",
-"0_2_villa_gate_arrival": "res://assets/dialogues/ch0_prologue/0_2_villa_gate_arrival.dtl",
-"0_2_villa_gate_interlude": "res://assets/dialogues/ch0_prologue/0_2_villa_gate_interlude.dtl",
-"0_2_villa_gate_story": "res://assets/dialogues/ch0_prologue/0_2_villa_gate_story.dtl",
-"1_1_challenge_rules": "res://assets/dialogues/ch1_snow_villa/1_1_challenge_rules.dtl",
-"1_1_conclusion_dead_not_dead": "res://assets/dialogues/ch1_snow_villa/1_1_conclusion_dead_not_dead.dtl",
-"1_1_conclusion_disability_superposition": "res://assets/dialogues/ch1_snow_villa/1_1_conclusion_disability_superposition.dtl",
-"1_1_conclusion_environment_paradox": "res://assets/dialogues/ch1_snow_villa/1_1_conclusion_environment_paradox.dtl",
-"1_1_conclusion_hidden_server": "res://assets/dialogues/ch1_snow_villa/1_1_conclusion_hidden_server.dtl",
-"1_1_conclusion_parallel_worlds": "res://assets/dialogues/ch1_snow_villa/1_1_conclusion_parallel_worlds.dtl",
-"1_1_conclusion_strange_description": "res://assets/dialogues/ch1_snow_villa/1_1_conclusion_strange_description.dtl",
-"1_1_murder_request": "res://assets/dialogues/ch1_snow_villa/1_1_murder_request.dtl",
-"1_1_puzzle_followup": "res://assets/dialogues/ch1_snow_villa/1_1_puzzle_followup.dtl",
-"1_1_puzzle_reasoning": "res://assets/dialogues/ch1_snow_villa/1_1_puzzle_reasoning.dtl",
-"1_1_puzzle_story": "res://assets/dialogues/ch1_snow_villa/1_1_puzzle_story.dtl",
-"1_1_study_clues_finished": "res://assets/dialogues/ch1_snow_villa/1_1_study_clues_finished.dtl",
-"1_1_study_wake": "res://assets/dialogues/ch1_snow_villa/1_1_study_wake.dtl",
-"1_2_crime_scene": "res://assets/dialogues/ch1_snow_villa/1_2_crime_scene.dtl",
-"1_3_butler": "res://assets/dialogues/ch1_snow_villa/1_3_butler.dtl",
-"1_3_butler_block_leave": "res://assets/dialogues/ch1_snow_villa/1_3_butler_block_leave.dtl",
-"1_3_butler_intro": "res://assets/dialogues/ch1_snow_villa/1_3_butler_intro.dtl",
-"1_3_lin": "res://assets/dialogues/ch1_snow_villa/1_3_lin.dtl",
-"1_3_mu": "res://assets/dialogues/ch1_snow_villa/1_3_mu.dtl",
-"1_3_wu": "res://assets/dialogues/ch1_snow_villa/1_3_wu.dtl",
-"1_3_zhong": "res://assets/dialogues/ch1_snow_villa/1_3_zhong.dtl",
-"1_3_zhou": "res://assets/dialogues/ch1_snow_villa/1_3_zhou.dtl",
-"1_4_butler_a": "res://assets/dialogues/ch1_snow_villa/1_4_butler_a.dtl",
-"1_4_butler_b": "res://assets/dialogues/ch1_snow_villa/1_4_butler_b.dtl",
-"1_5_butler_lin_mu_wu_zhong_zhou": "res://assets/dialogues/ch1_snow_villa/1_5_butler_lin_mu_wu_zhong_zhou.dtl",
-"1_6_butler": "res://assets/dialogues/ch1_snow_villa/1_6_butler.dtl",
-"1_6_lin": "res://assets/dialogues/ch1_snow_villa/1_6_lin.dtl",
-"1_6_mu": "res://assets/dialogues/ch1_snow_villa/1_6_mu.dtl",
-"1_6_wu": "res://assets/dialogues/ch1_snow_villa/1_6_wu.dtl",
-"1_6_zhong": "res://assets/dialogues/ch1_snow_villa/1_6_zhong.dtl",
-"1_6_zhong_lighthouse_resolved": "res://assets/dialogues/ch1_snow_villa/1_6_zhong_lighthouse_resolved.dtl",
-"1_6_zhou": "res://assets/dialogues/ch1_snow_villa/1_6_zhou.dtl",
-"1_7_all": "res://assets/dialogues/ch1_snow_villa/1_7_all.dtl",
-"1_7_exit": "res://assets/dialogues/ch1_snow_villa/1_7_exit.dtl",
-"1_7_lab_arrival": "res://assets/dialogues/ch1_snow_villa/1_7_lab_arrival.dtl",
-"1_7_zhong": "res://assets/dialogues/ch1_snow_villa/1_7_zhong.dtl",
-"2_1_second_reasoning": "res://assets/dialogues/ch2_deepening/2_1_second_reasoning.dtl",
-"2_2_butler_hall": "res://assets/dialogues/ch2_deepening/2_2_butler_hall.dtl",
-"2_2_lin": "res://assets/dialogues/ch2_deepening/2_2_lin.dtl",
-"2_2_lin_hall": "res://assets/dialogues/ch2_deepening/2_2_lin_hall.dtl",
-"2_2_mu": "res://assets/dialogues/ch2_deepening/2_2_mu.dtl",
-"2_2_mu_hall": "res://assets/dialogues/ch2_deepening/2_2_mu_hall.dtl",
-"2_2_wu": "res://assets/dialogues/ch2_deepening/2_2_wu.dtl",
-"2_2_wu_hall": "res://assets/dialogues/ch2_deepening/2_2_wu_hall.dtl",
-"2_2_zhong": "res://assets/dialogues/ch2_deepening/2_2_zhong.dtl",
-"2_2_zhong_hall": "res://assets/dialogues/ch2_deepening/2_2_zhong_hall.dtl",
-"2_2_zhou": "res://assets/dialogues/ch2_deepening/2_2_zhou.dtl",
-"2_2_zhou_hall": "res://assets/dialogues/ch2_deepening/2_2_zhou_hall.dtl",
-"2_3_enter_lin_jiu": "res://assets/dialogues/ch2_deepening/2_3_enter_lin_jiu.dtl",
-"2_3_enter_meta": "res://assets/dialogues/ch2_deepening/2_3_enter_meta.dtl",
-"2_3_enter_mu_zhi": "res://assets/dialogues/ch2_deepening/2_3_enter_mu_zhi.dtl",
-"2_3_enter_wu_ting_xiang": "res://assets/dialogues/ch2_deepening/2_3_enter_wu_ting_xiang.dtl",
-"2_3_enter_zhong_qi": "res://assets/dialogues/ch2_deepening/2_3_enter_zhong_qi.dtl",
-"2_3_enter_zhou_chong_an": "res://assets/dialogues/ch2_deepening/2_3_enter_zhou_chong_an.dtl",
-"2_3_missing_body_found": "res://assets/dialogues/ch2_deepening/2_3_missing_body_found.dtl",
-"2_3_notebook_password": "res://assets/dialogues/ch2_deepening/2_3_notebook_password.dtl",
-"2_3_third_search_intro": "res://assets/dialogues/ch2_deepening/2_3_third_search_intro.dtl",
-"2_3_third_search_turn": "res://assets/dialogues/ch2_deepening/2_3_third_search_turn.dtl",
-"2_4_third_reasoning": "res://assets/dialogues/ch2_deepening/2_4_third_reasoning.dtl",
-"2_5_lin": "res://assets/dialogues/ch2_deepening/2_5_lin.dtl",
-"2_5_mu": "res://assets/dialogues/ch2_deepening/2_5_mu.dtl",
-"2_5_wu": "res://assets/dialogues/ch2_deepening/2_5_wu.dtl",
-"2_5_zhong": "res://assets/dialogues/ch2_deepening/2_5_zhong.dtl",
-"2_5_zhou": "res://assets/dialogues/ch2_deepening/2_5_zhou.dtl",
-"2_6_accusation": "res://assets/dialogues/ch2_deepening/2_6_accusation.dtl",
-"2_6_memory_fragments": "res://assets/dialogues/ch2_deepening/2_6_memory_fragments.dtl",
-"2_current_content_complete": "res://assets/dialogues/ch2_deepening/2_current_content_complete.dtl",
-"3_1_route": "res://assets/dialogues/ch3_transcend/3_1_route.dtl",
-"3_2_source_accusation": "res://assets/dialogues/ch3_transcend/3_2_source_accusation.dtl",
-"3_source_butler": "res://assets/dialogues/ch3_transcend/3_source_butler.dtl",
-"3_source_lin": "res://assets/dialogues/ch3_transcend/3_source_lin.dtl",
-"3_source_mu": "res://assets/dialogues/ch3_transcend/3_source_mu.dtl",
-"3_source_wu": "res://assets/dialogues/ch3_transcend/3_source_wu.dtl",
-"3_source_zhong": "res://assets/dialogues/ch3_transcend/3_source_zhong.dtl",
-"3_source_zhou": "res://assets/dialogues/ch3_transcend/3_source_zhou.dtl",
-"4_1_ending_dust": "res://assets/dialogues/finale/4_1_ending_dust.dtl",
-"4_2_ending_godslayer": "res://assets/dialogues/finale/4_2_ending_godslayer.dtl",
-"4_3_ending_calm": "res://assets/dialogues/finale/4_3_ending_calm.dtl",
-"4_4_ending_clear_snow": "res://assets/dialogues/finale/4_4_ending_clear_snow.dtl",
-"4_5_easter_egg": "res://assets/dialogues/finale/4_5_easter_egg.dtl",
-"source_character_endings": "res://assets/dialogues/finale/source_character_endings.dtl",
-"source_ending_lin_death": "res://assets/dialogues/finale/source/source_ending_lin_death.dtl",
-"source_ending_lin_forget": "res://assets/dialogues/finale/source/source_ending_lin_forget.dtl",
-"source_ending_lin_perfect": "res://assets/dialogues/finale/source/source_ending_lin_perfect.dtl",
-"source_ending_mu_death": "res://assets/dialogues/finale/source/source_ending_mu_death.dtl",
-"source_ending_mu_forget": "res://assets/dialogues/finale/source/source_ending_mu_forget.dtl",
-"source_ending_mu_perfect": "res://assets/dialogues/finale/source/source_ending_mu_perfect.dtl",
-"source_ending_player_audience": "res://assets/dialogues/finale/source/source_ending_player_audience.dtl",
-"source_ending_player_perfect": "res://assets/dialogues/finale/source/source_ending_player_perfect.dtl",
-"source_ending_player_return": "res://assets/dialogues/finale/source/source_ending_player_return.dtl",
-"source_ending_wu_farewell": "res://assets/dialogues/finale/source/source_ending_wu_farewell.dtl",
-"source_ending_wu_perfect": "res://assets/dialogues/finale/source/source_ending_wu_perfect.dtl",
-"source_ending_wu_wake": "res://assets/dialogues/finale/source/source_ending_wu_wake.dtl",
-"source_ending_zhong_death": "res://assets/dialogues/finale/source/source_ending_zhong_death.dtl",
-"source_ending_zhong_forget": "res://assets/dialogues/finale/source/source_ending_zhong_forget.dtl",
-"source_ending_zhong_perfect": "res://assets/dialogues/finale/source/source_ending_zhong_perfect.dtl",
-"source_ending_zhou_death": "res://assets/dialogues/finale/source/source_ending_zhou_death.dtl",
-"source_ending_zhou_forget": "res://assets/dialogues/finale/source/source_ending_zhou_forget.dtl",
-"source_ending_zhou_perfect": "res://assets/dialogues/finale/source/source_ending_zhou_perfect.dtl",
-"source_nightmare_lin": "res://assets/dialogues/source/source_nightmare_lin.dtl",
-"source_nightmare_mu": "res://assets/dialogues/source/source_nightmare_mu.dtl",
-"source_nightmare_zhong": "res://assets/dialogues/source/source_nightmare_zhong.dtl",
-"source_nightmare_zhou": "res://assets/dialogues/source/source_nightmare_zhou.dtl",
-"source_recreate_cube": "res://assets/dialogues/ch2_deepening/source_recreate_cube.dtl",
-"source_recreate_flower": "res://assets/dialogues/ch2_deepening/source_recreate_flower.dtl",
-"test": "res://assets/dialogues/test.dtl"
+"0_1_identity": "res://content/chapters/ch0_prologue/dialogues/0_1_identity.dtl",
+"0_2_hall_arrival": "res://content/chapters/ch0_prologue/dialogues/0_2_hall_arrival.dtl",
+"0_2_hall_memory": "res://content/chapters/ch0_prologue/dialogues/0_2_hall_memory.dtl",
+"0_2_prologue": "res://content/chapters/ch0_prologue/dialogues/0_2_prologue.dtl",
+"0_2_snow_camp_arrival": "res://content/chapters/ch0_prologue/dialogues/0_2_snow_camp_arrival.dtl",
+"0_2_snow_path_arrival": "res://content/chapters/ch0_prologue/dialogues/0_2_snow_path_arrival.dtl",
+"0_2_snow_path_interlude": "res://content/chapters/ch0_prologue/dialogues/0_2_snow_path_interlude.dtl",
+"0_2_villa_door_knock": "res://content/chapters/ch0_prologue/dialogues/0_2_villa_door_knock.dtl",
+"0_2_villa_gate_arrival": "res://content/chapters/ch0_prologue/dialogues/0_2_villa_gate_arrival.dtl",
+"0_2_villa_gate_interlude": "res://content/chapters/ch0_prologue/dialogues/0_2_villa_gate_interlude.dtl",
+"0_2_villa_gate_story": "res://content/chapters/ch0_prologue/dialogues/0_2_villa_gate_story.dtl",
+"1_1_challenge_rules": "res://content/chapters/ch1_snow_villa/dialogues/1_1_challenge_rules.dtl",
+"1_1_conclusion_dead_not_dead": "res://content/chapters/ch1_snow_villa/dialogues/1_1_conclusion_dead_not_dead.dtl",
+"1_1_conclusion_disability_superposition": "res://content/chapters/ch1_snow_villa/dialogues/1_1_conclusion_disability_superposition.dtl",
+"1_1_conclusion_environment_paradox": "res://content/chapters/ch1_snow_villa/dialogues/1_1_conclusion_environment_paradox.dtl",
+"1_1_conclusion_hidden_server": "res://content/chapters/ch1_snow_villa/dialogues/1_1_conclusion_hidden_server.dtl",
+"1_1_conclusion_parallel_worlds": "res://content/chapters/ch1_snow_villa/dialogues/1_1_conclusion_parallel_worlds.dtl",
+"1_1_conclusion_strange_description": "res://content/chapters/ch1_snow_villa/dialogues/1_1_conclusion_strange_description.dtl",
+"1_1_murder_request": "res://content/chapters/ch1_snow_villa/dialogues/1_1_murder_request.dtl",
+"1_1_puzzle_followup": "res://content/chapters/ch1_snow_villa/dialogues/1_1_puzzle_followup.dtl",
+"1_1_puzzle_reasoning": "res://content/chapters/ch1_snow_villa/dialogues/1_1_puzzle_reasoning.dtl",
+"1_1_puzzle_story": "res://content/chapters/ch1_snow_villa/dialogues/1_1_puzzle_story.dtl",
+"1_1_study_clues_finished": "res://content/chapters/ch1_snow_villa/dialogues/1_1_study_clues_finished.dtl",
+"1_1_study_wake": "res://content/chapters/ch1_snow_villa/dialogues/1_1_study_wake.dtl",
+"1_2_crime_scene": "res://content/chapters/ch1_snow_villa/dialogues/1_2_crime_scene.dtl",
+"1_3_butler": "res://content/chapters/ch1_snow_villa/dialogues/1_3_butler.dtl",
+"1_3_butler_block_leave": "res://content/chapters/ch1_snow_villa/dialogues/1_3_butler_block_leave.dtl",
+"1_3_butler_intro": "res://content/chapters/ch1_snow_villa/dialogues/1_3_butler_intro.dtl",
+"1_3_lin": "res://content/chapters/ch1_snow_villa/dialogues/1_3_lin.dtl",
+"1_3_mu": "res://content/chapters/ch1_snow_villa/dialogues/1_3_mu.dtl",
+"1_3_wu": "res://content/chapters/ch1_snow_villa/dialogues/1_3_wu.dtl",
+"1_3_zhong": "res://content/chapters/ch1_snow_villa/dialogues/1_3_zhong.dtl",
+"1_3_zhou": "res://content/chapters/ch1_snow_villa/dialogues/1_3_zhou.dtl",
+"1_4_butler_a": "res://content/chapters/ch1_snow_villa/dialogues/1_4_butler_a.dtl",
+"1_4_butler_b": "res://content/chapters/ch1_snow_villa/dialogues/1_4_butler_b.dtl",
+"1_5_butler_lin_mu_wu_zhong_zhou": "res://content/chapters/ch1_snow_villa/dialogues/1_5_butler_lin_mu_wu_zhong_zhou.dtl",
+"1_6_butler": "res://content/chapters/ch1_snow_villa/dialogues/1_6_butler.dtl",
+"1_6_lin": "res://content/chapters/ch1_snow_villa/dialogues/1_6_lin.dtl",
+"1_6_mu": "res://content/chapters/ch1_snow_villa/dialogues/1_6_mu.dtl",
+"1_6_wu": "res://content/chapters/ch1_snow_villa/dialogues/1_6_wu.dtl",
+"1_6_zhong": "res://content/chapters/ch1_snow_villa/dialogues/1_6_zhong.dtl",
+"1_6_zhong_lighthouse_resolved": "res://content/chapters/ch1_snow_villa/dialogues/1_6_zhong_lighthouse_resolved.dtl",
+"1_6_zhou": "res://content/chapters/ch1_snow_villa/dialogues/1_6_zhou.dtl",
+"1_7_all": "res://content/chapters/ch1_snow_villa/dialogues/1_7_all.dtl",
+"1_7_exit": "res://content/chapters/ch1_snow_villa/dialogues/1_7_exit.dtl",
+"1_7_lab_arrival": "res://content/chapters/ch1_snow_villa/dialogues/1_7_lab_arrival.dtl",
+"1_7_zhong": "res://content/chapters/ch1_snow_villa/dialogues/1_7_zhong.dtl",
+"2_1_second_reasoning": "res://content/chapters/ch2_deepening/dialogues/2_1_second_reasoning.dtl",
+"2_2_butler_hall": "res://content/chapters/ch2_deepening/dialogues/2_2_butler_hall.dtl",
+"2_2_lin": "res://content/chapters/ch2_deepening/dialogues/2_2_lin.dtl",
+"2_2_lin_hall": "res://content/chapters/ch2_deepening/dialogues/2_2_lin_hall.dtl",
+"2_2_mu": "res://content/chapters/ch2_deepening/dialogues/2_2_mu.dtl",
+"2_2_mu_hall": "res://content/chapters/ch2_deepening/dialogues/2_2_mu_hall.dtl",
+"2_2_wu": "res://content/chapters/ch2_deepening/dialogues/2_2_wu.dtl",
+"2_2_wu_hall": "res://content/chapters/ch2_deepening/dialogues/2_2_wu_hall.dtl",
+"2_2_zhong": "res://content/chapters/ch2_deepening/dialogues/2_2_zhong.dtl",
+"2_2_zhong_hall": "res://content/chapters/ch2_deepening/dialogues/2_2_zhong_hall.dtl",
+"2_2_zhou": "res://content/chapters/ch2_deepening/dialogues/2_2_zhou.dtl",
+"2_2_zhou_hall": "res://content/chapters/ch2_deepening/dialogues/2_2_zhou_hall.dtl",
+"2_3_enter_lin_jiu": "res://content/chapters/ch2_deepening/dialogues/2_3_enter_lin_jiu.dtl",
+"2_3_enter_meta": "res://content/chapters/ch2_deepening/dialogues/2_3_enter_meta.dtl",
+"2_3_enter_mu_zhi": "res://content/chapters/ch2_deepening/dialogues/2_3_enter_mu_zhi.dtl",
+"2_3_enter_wu_ting_xiang": "res://content/chapters/ch2_deepening/dialogues/2_3_enter_wu_ting_xiang.dtl",
+"2_3_enter_zhong_qi": "res://content/chapters/ch2_deepening/dialogues/2_3_enter_zhong_qi.dtl",
+"2_3_enter_zhou_chong_an": "res://content/chapters/ch2_deepening/dialogues/2_3_enter_zhou_chong_an.dtl",
+"2_3_missing_body_found": "res://content/chapters/ch2_deepening/dialogues/2_3_missing_body_found.dtl",
+"2_3_notebook_password": "res://content/chapters/ch2_deepening/dialogues/2_3_notebook_password.dtl",
+"2_3_third_search_intro": "res://content/chapters/ch2_deepening/dialogues/2_3_third_search_intro.dtl",
+"2_3_third_search_turn": "res://content/chapters/ch2_deepening/dialogues/2_3_third_search_turn.dtl",
+"2_4_third_reasoning": "res://content/chapters/ch2_deepening/dialogues/2_4_third_reasoning.dtl",
+"2_5_lin": "res://content/chapters/ch2_deepening/dialogues/2_5_lin.dtl",
+"2_5_mu": "res://content/chapters/ch2_deepening/dialogues/2_5_mu.dtl",
+"2_5_wu": "res://content/chapters/ch2_deepening/dialogues/2_5_wu.dtl",
+"2_5_zhong": "res://content/chapters/ch2_deepening/dialogues/2_5_zhong.dtl",
+"2_5_zhou": "res://content/chapters/ch2_deepening/dialogues/2_5_zhou.dtl",
+"2_6_accusation": "res://content/chapters/ch2_deepening/dialogues/2_6_accusation.dtl",
+"2_6_memory_fragments": "res://content/chapters/ch2_deepening/dialogues/2_6_memory_fragments.dtl",
+"2_current_content_complete": "res://content/chapters/ch2_deepening/dialogues/2_current_content_complete.dtl",
+"3_1_route": "res://content/chapters/ch3_transcend/dialogues/3_1_route.dtl",
+"3_2_source_accusation": "res://content/chapters/ch3_transcend/dialogues/3_2_source_accusation.dtl",
+"3_source_butler": "res://content/chapters/ch3_transcend/dialogues/3_source_butler.dtl",
+"3_source_lin": "res://content/chapters/ch3_transcend/dialogues/3_source_lin.dtl",
+"3_source_mu": "res://content/chapters/ch3_transcend/dialogues/3_source_mu.dtl",
+"3_source_wu": "res://content/chapters/ch3_transcend/dialogues/3_source_wu.dtl",
+"3_source_zhong": "res://content/chapters/ch3_transcend/dialogues/3_source_zhong.dtl",
+"3_source_zhou": "res://content/chapters/ch3_transcend/dialogues/3_source_zhou.dtl",
+"4_1_ending_dust": "res://content/chapters/ch4_finale/dialogues/4_1_ending_dust.dtl",
+"4_2_ending_godslayer": "res://content/chapters/ch4_finale/dialogues/4_2_ending_godslayer.dtl",
+"4_3_ending_calm": "res://content/chapters/ch4_finale/dialogues/4_3_ending_calm.dtl",
+"4_4_ending_clear_snow": "res://content/chapters/ch4_finale/dialogues/4_4_ending_clear_snow.dtl",
+"4_5_easter_egg": "res://content/chapters/ch4_finale/dialogues/4_5_easter_egg.dtl",
+"source_character_endings": "res://content/chapters/ch4_finale/dialogues/source_character_endings.dtl",
+"source_ending_lin_death": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_lin_death.dtl",
+"source_ending_lin_forget": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_lin_forget.dtl",
+"source_ending_lin_perfect": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_lin_perfect.dtl",
+"source_ending_mu_death": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_mu_death.dtl",
+"source_ending_mu_forget": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_mu_forget.dtl",
+"source_ending_mu_perfect": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_mu_perfect.dtl",
+"source_ending_player_audience": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_player_audience.dtl",
+"source_ending_player_perfect": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_player_perfect.dtl",
+"source_ending_player_return": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_player_return.dtl",
+"source_ending_wu_farewell": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_wu_farewell.dtl",
+"source_ending_wu_perfect": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_wu_perfect.dtl",
+"source_ending_wu_wake": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_wu_wake.dtl",
+"source_ending_zhong_death": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_zhong_death.dtl",
+"source_ending_zhong_forget": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_zhong_forget.dtl",
+"source_ending_zhong_perfect": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_zhong_perfect.dtl",
+"source_ending_zhou_death": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_zhou_death.dtl",
+"source_ending_zhou_forget": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_zhou_forget.dtl",
+"source_ending_zhou_perfect": "res://content/chapters/ch4_finale/dialogues/endings/source_ending_zhou_perfect.dtl",
+"source_nightmare_lin": "res://content/shared/dialogues/source_nightmare_lin.dtl",
+"source_nightmare_mu": "res://content/shared/dialogues/source_nightmare_mu.dtl",
+"source_nightmare_zhong": "res://content/shared/dialogues/source_nightmare_zhong.dtl",
+"source_nightmare_zhou": "res://content/shared/dialogues/source_nightmare_zhou.dtl",
+"source_recreate_cube": "res://content/chapters/ch2_deepening/dialogues/source_recreate_cube.dtl",
+"source_recreate_flower": "res://content/chapters/ch2_deepening/dialogues/source_recreate_flower.dtl"
 }
 layout/style_directory={
-"": "res://assets/UI/default_visual_novel.tres",
-"default_speaker_style": "res://assets/UI/default_speaker_style.tres",
-"default_visual_novel": "res://assets/UI/default_visual_novel.tres",
-"plain_text": "res://assets/UI/dialogues/plain_text.tres",
-"plain_text_left": "res://assets/UI/dialogues/plain_text_left.tres",
-"prologue_poem": "res://assets/UI/dialogues/prologue_poem.tres"
+"": "res://game/dialogue/styles/default_visual_novel.tres",
+"default_visual_novel": "res://game/dialogue/styles/default_visual_novel.tres",
+"plain_text": "res://game/dialogue/styles/plain_text.tres",
+"plain_text_left": "res://game/dialogue/styles/plain_text_left.tres",
+"prologue_poem": "res://game/dialogue/styles/prologue_poem.tres"
 }
 glossary/default_case_sensitive=true
 variables={
@@ -609,8 +608,8 @@ variables={
 },
 "ZhongQiName": "钟歧"
 }
-layout/style_list=["res://assets/UI/default_visual_novel.tres", "res://assets/UI/default_speaker_style.tres", "res://assets/UI/dialogues/plain_text.tres", "res://assets/UI/dialogues/plain_text_left.tres", "res://assets/UI/dialogues/prologue_poem.tres"]
-layout/default_style="res://assets/UI/default_visual_novel.tres"
+layout/style_list=["res://game/dialogue/styles/default_visual_novel.tres", "res://game/dialogue/styles/plain_text.tres", "res://game/dialogue/styles/plain_text_left.tres", "res://game/dialogue/styles/prologue_poem.tres"]
+layout/default_style="res://game/dialogue/styles/default_visual_novel.tres"
 extensions_folder="res://addons/dialogic_additions"
 text/letter_speed=0.1
 text/initial_text_reveal_skippable=true
@@ -644,7 +643,6 @@ audio/channel_defaults={
 "volume": 0.0
 }
 }
-glossary/glossary_files=["uid://d3srr1j48d7jw"]
 translation/enabled=false
 translation/original_locale="zh_Hans"
 translation/file_mode=1

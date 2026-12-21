@@ -6,13 +6,13 @@ identity corrections are explicitly authorized by the user on 2026-10-22.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DIALOGUES = ROOT / "assets/dialogues"
+CHAPTERS = ROOT / "content/chapters"
 SPEAKERS = {"zhou": "zhou_chong_an", "lin": "lin_jiu", "wu": "wu_ting_xiang", "zhong": "zhong_qi"}
 
 
 def repair_text(text, npc):
     if npc in SPEAKERS and "- 来到别墅的原因" not in text:
-        original = (DIALOGUES / f"ch1_snow_villa/1_6_{npc}.dtl").read_text(encoding="utf-8-sig")
+        original = (CHAPTERS / f"ch1_snow_villa/dialogues/1_6_{npc}.dtl").read_text(encoding="utf-8-sig")
         start = original.index("- 来到别墅的原因")
         end = original.index("- 与死者的关系", start)
         text = text.replace("- 与死者的关系", original[start:end] + "- 与死者的关系", 1)
@@ -39,11 +39,11 @@ def build():
     for folder, prefix in [("ch1_snow_villa", "1_6_"), ("ch2_deepening", "2_2_"),
                            ("ch2_deepening", "2_5_"), ("ch3_transcend", "3_source_")]:
         for npc in SPEAKERS:
-            path = DIALOGUES / folder / f"{prefix}{npc}.dtl"
+            path = CHAPTERS / folder / "dialogues" / f"{prefix}{npc}.dtl"
             before = path.read_text(encoding="utf-8-sig")
             after = repair_text(before, npc)
             if npc == "wu" and prefix == "3_source_":
-                previous = (DIALOGUES / "ch2_deepening/2_5_wu.dtl").read_text(encoding="utf-8-sig")
+                previous = (CHAPTERS / "ch2_deepening/dialogues/2_5_wu.dtl").read_text(encoding="utf-8-sig")
                 after = retain_wu_topics(previous, after)
             if before != after:
                 path.write_text(after, encoding="utf-8")

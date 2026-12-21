@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://815pkioyw10y"]
+
+[ext_resource type="Script" uid="uid://b8non8apkpaee" path="res://game/world/room.gd" id="1_ssvm5"]
+[ext_resource type="Script" uid="uid://d4mphys77t4uc" path="res://game/world/interaction/door.gd" id="3_q431l"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_byqoy"]
+size = Vector2(234, 84.5)
+
+[node name="RoomZhongQi" type="Node2D" unique_id=1315035317]
+y_sort_enabled = true
+script = ExtResource("1_ssvm5")
+room_id = "room_zhong_qi"
+camera_bounds = Rect2(0, 0, 1465.5, 1354)
+player_spawn_scale = Vector2(2.25, 2.25)
+player_speed_scale = 1.5
+npc_spawn_scale = Vector2(4.5, 4.5)
+
+[node name="Scene" type="Node2D" parent="." unique_id=72041566]
+
+[node name="Door" type="Area2D" parent="Scene" unique_id=278754570]
+script = ExtResource("3_q431l")
+target_scene_path = "uid://c4rbw46jkpav"
+target_spawn_point = "SpawnFromZhong"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Scene/Door" unique_id=1103375344]
+position = Vector2(555, 1308)
+shape = SubResource("RectangleShape2D_byqoy")
+
+[node name="NPCSpawnPoints" type="Node2D" parent="." unique_id=1480416391]
+
+[node name="Butler" type="Marker2D" parent="NPCSpawnPoints" unique_id=104464919]
+position = Vector2(560, 923)
+
+[node name="DynamicActors" type="Node2D" parent="." unique_id=497154312]
+y_sort_enabled = true
+
+[node name="ClueSpawnPoints" type="Node2D" parent="." unique_id=419077449]
+
+[node name="SearchMarks" type="Marker2D" parent="ClueSpawnPoints" unique_id=682979593]
+position = Vector2(804, 767)
+
+[node name="DynamicClues" type="Node2D" parent="." unique_id=1971821773]
+y_sort_enabled = true
+
+[node name="SpawnFromF2" type="Marker2D" parent="." unique_id=1074254759]
+position = Vector2(557, 1184)
