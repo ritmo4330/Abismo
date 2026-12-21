@@ -4,9 +4,9 @@
 
 ## 开始运行
 
-使用 Godot 导入仓库根目录的 [project.godot](project.godot)，等资源扫描结束后按 **F5**。项目配置目标是 Godot 4.7、Forward Plus。本次整理使用 Windows 上的 Godot 4.6.3 做回归。较低版本的编辑器保存配置时会改写 `config/features`，请核对版本差异。
+使用 Godot 导入仓库根目录的 [project.godot](project.godot)，等资源扫描结束后按 **F5**。项目使用 Godot 4.7、Forward Plus，在 Windows 上用 Godot 4.7 stable 完成回归。较低版本的编辑器保存配置时可能改写 `config/features`。
 
-- **F5** 从[封面](game/ui/menu/main_menu.tscn)启动。选择“开始”进入序章。旧版存档包含旧场景路径，建议重新开局。
+- **F5** 从[封面](game/ui/menu/main_menu.tscn)启动。选择“开始”进入序章。
 - **F2** 在调试版封面打开[章节选择](docs/chapter_testing.md)，可测试各章和结局。**F6** 可单独运行房间，查看背景与挂点。
 - 调查时用鼠标点击，**M** 打开地图，**C** 查看线索，**V** 查看疑点，**Tab** 打开调查档案，**Esc** 关闭面板或暂停。对白中按住 **Ctrl** 加速。
 

@@ -6,11 +6,19 @@ Godot 在 [project.godot](../project.godot) 的 `[autoload]` 中创建全局服�
 
 1. [FlowRegistry](../game/flow/flow_registry.gd) 调用各章 `chN_flow_config.gd` 的 `create_definition()`，登记章节入口、事件、BGM、调查条件和人物安排。
 2. [FlowManager](../game/flow/flow_manager.gd) 维护章节和步骤。章节配置返回 `FlowTransition`，[FlowEffectExecutor](../game/flow/flow_effect_executor.gd) 依次执行状态变更、场景切换和对白请求。
-3. [SceneManager](../game/world/scene_manager.gd) 切换房间，通过 [EventBus](../game/core/event_bus.gd) 通知各模块。`room_loaded` 用于放置交互对象，`room_presented` 用于场景展示后的动作。
+3. [SceneManager](../game/world/scene_manager.gd) 切换房间，通过 [EventBus](../game/core/event_bus.gd) 通知各模块。`FlowManager` 响应 `room_loaded`，统一放置人物与线索。步骤改变时也通过它刷新当前房间。过场动画等场景展示后的动作监听 `room_presented`。
 4. [DialogueManager](../game/dialogue/dialogue_manager.gd) 接收 `dialogue_requested` 传入的时间线 ID，启动 Dialogic。`[signal arg="flow:start_initial_search"]` 将事件传给流程管理器，`audio:` 信号交给 [AudioManager](../game/audio/audio_manager.gd)。
 5. [DataManager](../game/data/data_manager.gd) 持有线索、疑点和标记的运行状态。[SaveManager](../game/core/save_manager.gd) 协调流程、世界状态和 Dialogic 存档。
 
 调查卡住时，沿着“当前步骤 → 该章的必需线索 → 摆放条件 → 房间热点 → 点击后发出的事件”逐项检查。对白没有触发时，可从最后一个 `flow:` 事件追到章节事件表和 `flow_manager.gd`。
+
+## 调查与手册
+
+- [调查规则](../game/flow/services/flow_progress_rules.gd) 的 `sync_search()` 按当前步骤读取章节定义里的必要线索。调整调查条件时先改章节配置，再跑 `search_gates`。研究所步骤可跨章进入，第三轮允许可选收集。
+- [GameStateStore](../game/data/game_state_store.gd) 在首次发现线索或疑点时记录顺序，读档时按 `discover_order` 重建索引。通过 `DataManager` 登记发现，直接改状态字典会跳过索引和通知。
+- [ManualPanel](../game/ui/panels/manual_panel.gd) 管理线索和疑点面板的焦点、暂停和刷新。目录的默认排序、父子分组和搜索在 [ArchiveCatalog](../game/ui/casebook/archive_catalog.gd)。搜身汇总和笔记正文随游戏进度变化，统一通过 [EvidenceCardCatalog](../game/data/evidence_card_catalog.gd) 的 `clue_body()` 读取。
+- [Door](../game/world/interaction/door.gd) 处理门锁、剧情信号与房间跳转。楼梯等静音通道将 `open_sfx_id` 设为空。路线图从房间场景读取出口，打开地图时按当前标记计算可达区域，实际旅行时再检查一次。
+- [Player](../game/actors/player/player.gd) 记录出生点和存档坐标，在走廊过场显示角色。调查通过点击热点进行，镜头由 [SceneManager](../game/world/scene_manager.gd) 按房间边界和视口大小调整。
 
 ## 添加内容
 
@@ -52,8 +60,9 @@ Godot 在 [project.godot](../project.godot) 的 `[autoload]` 中创建全局服�
 
 ## 验证范围
 
-按 [README](../README.md) 完成导入。`python tools/run_tests.py` 先检查仓库，再验证启动、配置、时间线装载、跳章和存读档。`--all` 还覆盖全部 `validate_*.gd`、章节入口、四条结局和对白预处理。`tmp/tests/` 中每个用例保留独立日志。
+按 [README](../README.md) 完成导入。`python tools/run_tests.py` 先检查仓库，再验证启动、配置、时间线装载、跳章和存读档。`--all` 还覆盖全部 `validate_*.gd`、章节入口、四条结局和对白预处理。`static_progression` 默认检查雪原到大厅，完整回归还会分别从书房调查和研究所走廊启动。`tmp/tests/` 中每个用例保留独立日志。
 
 - 完整测试需要图形环境来渲染 `folio_ui`。其余用例使用 Godot 的 `--headless` 模式。
-- 引擎非零退出、超时、脚本报错、一般错误和失败断言会判为失败。Godot 4.6.3 与当前 Dialogic 在主菜单退出时也会报告 `ObjectDB instances leaked` 和 `resources still in use at exit`。测试工具单独统计残留资源提示，原始日志保留。
+- 引擎非零退出、超时、脚本报错、一般错误和失败断言会判为失败。Godot 4.7 退出时可能报告 `ObjectDB instances were leaked`，部分用例还有 `resources still in use at exit`。测试工具单独统计后者，在日志中保留原始提示。排查残留对象可用 `--verbose` 运行对应场景。
+- Dialogic 的子系统属性由 [DialogicUtil.gd](../addons/dialogic/Core/DialogicUtil.gd) 生成到 [DialogicGameHandler.gd](../addons/dialogic/Core/DialogicGameHandler.gd)。项目用脚本类型声明属性，运行时只由 `add_subsystem()` 创建节点。更新插件或重新生成后用 `dialogic_subsystems` 检查是否出现重复节点。
 - 跳章和结局测试提供预置进度。`clear` 路线显式设置 `source_plot/zhong_reconciled`，当前正式剧情缺少写入该标记的和解事件，见 `FlowManager.prepare_source_endings()`。测试能验证满足条件后的演出和返回封面，无法证明该条件可从新游戏自然达成。
