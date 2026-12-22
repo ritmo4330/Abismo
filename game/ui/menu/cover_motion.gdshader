@@ -19,7 +19,7 @@ const int LOWER = 13;
 const int MIDDLE = 14;
 
 uniform int part;
-uniform vec4 motion; // 16 second phase, click impulse, glint, fingertip proximity
+uniform vec3 motion; // 16 second phase, click impulse, fingertip proximity
 uniform vec2 look;
 uniform vec2 feedback; // hover, press
 uniform vec2 ties[3];
@@ -53,7 +53,7 @@ vec2 thread_motion(vec2 p, float phase) {
 }
 
 vec2 reaching_hand(vec2 src, float phase) {
-	float reach = clamp(0.5 - 0.5 * cos(2.0 * phase - 0.65) + motion.w * 0.26, 0.0, 1.0);
+	float reach = clamp(0.5 - 0.5 * cos(2.0 * phase - 0.65) + motion.z * 0.26, 0.0, 1.0);
 	float lever = smoothstep(595.0, 1012.0, src.x);
 	vec2 p = rotate_around(src, vec2(646.0, 531.0), 0.031 * sin(2.0 * phase + 0.4) + 0.010 * look.x);
 	p += vec2(4.0 * sin(2.0 * phase + 0.38) + 8.0 * (reach - 0.5), -4.7 * sin(3.0 * phase)) + look * 9.0;
@@ -106,13 +106,13 @@ void vertex() {
 		vec2 center = vec2(960.0, 540.0);
 		p = (p - center) * 1.008 + center - look * vec2(4.5, 3.25) + vec2(1.6 * sin(u), 0.81 * sin(2.0 * u - 0.64));
 	} else if (part == ECHO) {
-		float reach = clamp(0.5 - 0.5 * cos(2.0 * u - 0.91) + motion.w * 0.22, 0.0, 1.0);
+		float reach = clamp(0.5 - 0.5 * cos(2.0 * u - 0.91) + motion.z * 0.22, 0.0, 1.0);
 		p.x += (11.0 - 27.0 * reach) * (1.0 - 0.49 * smoothstep(1050.0, 1290.0, p.x)) - look.x * 4.4;
 		p.y += 11.0 * sin(2.0 * u - 0.89) + 9.0 - 25.0 * reach - 3.0 * look.y;
 		p = rotate_around(p, vec2(1315.0, 507.0), 0.044 * sin(2.0 * u + 0.4));
 		p.y += weight_at(paper_pos - vec2(1054.0, 336.0), 61.0) * 9.0 * sin(2.0 * u - 0.62);
 		p.x += weight_at(paper_pos - vec2(1083.0, 483.0), 92.0) * 7.0 * sin(u * 3.0 - 0.59);
-		shade = 0.52 + 0.8 * reach + 0.27 * motion.w + 0.05 * sin(5.0 * u);
+		shade = 0.52 + 0.8 * reach + 0.27 * motion.z + 0.05 * sin(5.0 * u);
 	} else if (part >= SETTINGS && part <= EXIT_TAG) {
 		offset = vec2(3.5 + 4.0 * lift, 5.0 + 9.0 * lift - 5.0 * feedback.y);
 		shadow *= 1.43 - 0.3 * lift;
@@ -131,8 +131,10 @@ void vertex() {
 	} else {
 		p = scissors_motion(p, u);
 		if (part == SHEARS || part == MIDDLE || part == LOWER) {
-			offset = vec2(1.8, 5.7);
-			shadow *= 1.65;
+			// The cutout settles against the page on a snip. Keep the printed ink still.
+			float contact = clamp(motion.y, 0.0, 1.0);
+			offset = mix(vec2(1.5, 3.8), vec2(0.55, 1.2), contact);
+			shadow *= mix(0.90, 1.13, contact);
 		} else if (part == THUMB) {
 			shadow *= 0.47;
 		}
@@ -175,16 +177,12 @@ void fragment() {
 		c.rgb += vec3(0.038, 0.022, 0.007) * arc * smoothstep(1399.0, 1500.0, p.x);
 	} else if (part == ECHO) {
 		c.a *= (1.0 - c.r) * shade;
-		c.rgb = vec3(0.23, 0.01, 0.02) * motion.w;
+		c.rgb = vec3(0.23, 0.01, 0.02) * motion.z;
 	} else if (part >= SETTINGS && part <= EXIT_TAG) {
 		c.rgb = tag_ink(c.rgb * shade, p);
 	} else if (part == SHEARS || part == LOWER || part == MIDDLE) {
-		float k = p.x + 0.38 * (p.y - 578.0);
-		float shine = crest(k - (390.0 + 1380.0 * fract(u / PI + 0.045)), 87.0);
-		float cool = crest(k - (1530.0 - 300.0 * sin(3.0 * u)), 184.0);
-		float response = crest(k - (1799.0 - 900.0 * motion.z), 74.0) * min(1.0, motion.z * 6.0);
-		float gleam = 0.31 * shine + 0.52 * response + 0.097 * cool + 0.032 * sin(2.0 * u - 0.4);
-		c.rgb += vec3(1.0, 0.89, 0.71) * gleam * (0.41 + 0.59 * smoothstep(570.0, 1110.0, p.x));
+		// Limit only the lightest halftone dots to the warm white of the paper stock.
+		c.rgb -= max(c.rgb - vec3(0.83, 0.80, 0.76), vec3(0.0)) * 0.58;
 	} else if (part == THREAD || part == TIES) {
 		float trace = crest(dot(p, vec2(0.29, 0.73)) - 1510.0 * fract(u / PI + 0.0625), 125.0);
 		c.rgb += vec3(0.345, 0.097, 0.036) * trace;

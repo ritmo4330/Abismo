@@ -161,7 +161,7 @@ func _update_pose(dt: float) -> void:
 		_buttons[i].artwork_pose = pose
 		if i > 0:
 			shifts.append(pose * EYELETS[i] - EYELETS[i])
-	var motion := Vector4(phase, hit, maxf(0.0, 1.0 - _click_age / 1.16), _proximity)
+	var motion := Vector3(phase, hit, _proximity)
 	for part: int in _inks:
 		var ink := _inks[part]
 		ink.set_shader_parameter("motion", motion)
